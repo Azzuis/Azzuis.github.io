@@ -1,791 +1,685 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Remindr</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet"/>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rain Remind-r</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-  
-  /* 1. ALLOW SCROLLING: Removed height:100% and overflow:hidden */
-  html,body{width:100%;background:#0b2420;cursor:none; scroll-behavior: smooth;}
-  
-  .cur{position:fixed;width:8px;height:8px;border-radius:50%;background:#7fffd4;pointer-events:none;z-index:1000;transform:translate(-50%,-50%);transition:width .2s,height .2s}
-  .cur-ring{position:fixed;width:32px;height:32px;border-radius:50%;border:1px solid rgba(127,255,212,0.4);pointer-events:none;z-index:999;transform:translate(-50%,-50%)}
-  
-  /* 2. LOCK CANVAS TO BACKGROUND */
-  #text-source{position:fixed;top:0;left:0;pointer-events:none;opacity:0;z-index:-1;}
-  #gl-canvas{position:fixed;inset:0;z-index:1;display:block;pointer-events:none;}
-  
-  /* 3. UPDATE UI FOR SCROLLING */
-  #ui{position:relative;z-index:10;pointer-events:none;width:100%;}
-  
-  /* 4. FIX NAV TO TOP */
-  nav{position:fixed;top:0;left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;padding:1.6rem 2.5vw;pointer-events:all;z-index:100;}
-  .nav-logo{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:0.1em;color:#c8ede8;text-decoration:none;display:flex;align-items:center;gap:0.45rem;text-shadow:0 0 20px rgba(82,240,180,0.4);flex-shrink:0;}
-  .nav-led{width:6px;height:6px;border-radius:50%;background:#52f0b4;box-shadow:0 0 8px #52f0b4;animation:ledp 2.5s ease-in-out infinite;flex-shrink:0;}
-  @keyframes ledp{0%,100%{opacity:1}50%{opacity:0.3}}
-  .nav-links{display:flex;gap:2.5rem;list-style:none;padding-top:0.15rem;}
-  .nav-links a{font-family:'Barlow Condensed',sans-serif;font-size:0.82rem;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:rgba(200,237,232,0.6);text-decoration:none;transition:color 0.2s;pointer-events:all;}
-  .nav-links a:hover{color:#c8ede8}
-  
-  /* 5. CREATE PAGE SECTIONS */
-  .section { 
-    position: relative; 
-    min-height: 100vh; 
-    width: 100%; 
-    display: flex; 
-    flex-direction: column; 
-    justify-content: center; 
-    align-items: center; 
-    pointer-events: none; 
-    padding: 0 6vw;
-    box-sizing: border-box;
-    }
-    .section * { pointer-events:all; }
-  
-        /* The Glass Container */
-     .glass-card {
-      background: rgba(11, 36, 32, 0.4);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(82, 240, 180, 0.15);
-      padding: 2.5rem;
-      border-radius: 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1.2rem;
-      max-width: 450px;
-      width: 100%;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-      text-align: center;
-      margin: 0 auto;
-    }
-   
-   /* (legacy gallery styles removed — now using projects-row) */
-     
-  .cta-group{display:flex;flex-direction:column;align-items:center;gap:1rem;pointer-events:all;text-align:center;}
-  .tagline{font-family:'Barlow Condensed',sans-serif;font-size:clamp(0.85rem,1.6vw,1.2rem);font-style:italic;letter-spacing:0.06em;color:rgba(200,237,232,0.5);}
-  .btn-cta{font-family:'Barlow Condensed',sans-serif;font-size:0.8rem;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:#0b2420;background:#52f0b4;border:none;padding:0.8rem 2.4rem;cursor:none;text-decoration:none;display:inline-block;transition:background 0.2s,box-shadow 0.2s;}
-  .btn-cta:hover{background:#7fffd4;box-shadow:0 0 28px rgba(82,240,180,0.5)}
-  .explore{font-family:'Barlow Condensed',sans-serif;font-size:0.6rem;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:rgba(200,237,232,0.25);display:flex;flex-direction:column;align-items:center;gap:0.4rem;margin-top:2rem;}
-  .explore-line{width:1px;height:28px;background:linear-gradient(to bottom,rgba(200,237,232,0.25),transparent);animation:el 1.8s ease-in-out infinite;}
-  @keyframes el{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
-  
-  /* Fixed corners for hero meta */
-  .cmeta{position:absolute;font-family:'Barlow Condensed',sans-serif;font-size:0.6rem;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:rgba(200,237,232,0.2);line-height:1.9; pointer-events:none;}
-  .cm-bl{bottom:2.5%;left:2.5vw}
-  .cm-br{bottom:2.5%;right:2.5vw;text-align:right}
-  .buoy{display:inline-block}
-
-  /* Typography for new sections */
-  .section-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(3rem, 6vw, 5rem); color:#52f0b4; letter-spacing:0.05em; text-shadow:0 0 20px rgba(82,240,180,0.2); margin-bottom: 1rem;}
-  .section-text { font-family:'Barlow Condensed',sans-serif; font-size:1.2rem; color:rgba(200,237,232,0.7); max-width: 600px; text-align: center; line-height: 1.6;}
-
-  /* ═══════════════════════════ */
-  /* PROJECTS SECTION — NEW     */
-  /* ═══════════════════════════ */
-
-  .projects-row {
-    display: flex;
-    gap: 1.2rem;
-    width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
-    /* Fill remaining viewport height below the title */
-    flex: 1;
-    min-height: 0;
-    max-height: calc(100vh - 10rem);
-  }
-
-  /* Shared card styles */
-  .project-card {
-    position: relative;
-    display: block;
-    border-radius: 14px;
-    overflow: hidden;
-    border: 1px solid rgba(82, 240, 180, 0.15);
-    text-decoration: none;
-    cursor: none;
-    transition: border-color 0.3s;
-  }
-  .project-card:hover {
-    border-color: rgba(82, 240, 180, 0.4);
-  }
-
-  .project-card__img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 70%;
-    display: block;
-    transition: transform 0.5s ease;
-  }
-  .project-card:hover .project-card__img {
-    transform: scale(1.03);
-  }
-
-  /* Dark gradient overlay for text readability */
-  .project-card__overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      180deg,
-      rgba(0,0,0,0.5) 0%,
-      rgba(0,0,0,0.0) 35%,
-      rgba(0,0,0,0.0) 55%,
-      rgba(0,0,0,0.55) 100%
-    );
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  /* Title — top of card */
-  .project-card__title {
-    position: absolute;
-    top: 1.2rem;
-    left: 1.4rem;
-    z-index: 2;
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: clamp(1.6rem, 2.5vw, 2.4rem);
-    color: #c8ede8;
-    letter-spacing: 0.06em;
-    line-height: 1;
-    text-shadow: 0 2px 12px rgba(0,0,0,0.6);
-  }
-
-  /* Button — bottom of card */
-  .project-card__btn {
-    position: absolute;
-    bottom: 1.2rem;
-    left: 1.4rem;
-    z-index: 2;
-    font-family: 'Barlow Condensed', sans-serif;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: #0b2420;
-    background: #52f0b4;
-    padding: 0.6rem 1.8rem;
-    transition: background 0.2s, box-shadow 0.2s;
-  }
-  .project-card:hover .project-card__btn {
-    background: #7fffd4;
-    box-shadow: 0 0 20px rgba(82,240,180,0.5);
-  }
-
-  /* Large card — Rain Remindr (left, takes ~60%) */
-  .project-card--large {
-    flex: 1.5;
-    min-height: 0;
-  }
-
-  /* Right column — stacks garbage card + blurb */
-  .projects-right-col {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 1.2rem;
-    min-height: 0;
-  }
-
-  /* Small card — Garbage Remindr */
-  .project-card--small {
-    flex: 1;
-    min-height: 0;
-  }
-
-  /* Desktop blurb — below garbage card */
-  .projects-blurb-desktop {
-    padding: 1.2rem 1.4rem;
-    background: rgba(11, 36, 32, 0.4);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(82, 240, 180, 0.15);
-    border-radius: 14px;
-  }
-
-  /* Mobile blurb — above cards, hidden on desktop */
-  .projects-blurb-mobile {
-    display: none;
-  }
-
-  /* ═══════════════════════════ */
-  /* MOBILE: Stack cards          */
-  /* ═══════════════════════════ */
-  @media (max-width: 768px) {
-    .projects-row {
-      flex-direction: column;
-      max-height: none;
-    }
-    .project-card--large,
-    .project-card--small {
-      flex: none;
-      height: 55vw;
-    }
-    .projects-blurb-desktop {
-      display: none;
-    }
-    .projects-blurb-mobile {
-      display: block;
-      margin-bottom: 1rem;
-    }
-    #projects {
-      padding-bottom: 4rem !important;
-    }
-  }
-
-  /* Headshot styling */
-  .headshot-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 10px;
-  }
-
-    /* Confidentiality blurb — hero section */
-  .conf-blurb {
-  position: absolute;
-  right: 2.5vw;
-  top: 50%;
-  transform: translateY(-50%);
-  max-width: 240px;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: 1.7;
-  color: rgba(200, 237, 232, 0.3);
-  text-align: right;
-  pointer-events: all;
-  }
-  .conf-blurb__icon {
-  display: block;
-  margin-left: auto;
-  margin-bottom: 0.6rem;
-  width: 16px;
-  height: 16px;
-  border: 1.5px solid rgba(82, 240, 180, 0.3);
-  border-radius: 50%;
-  position: relative;
-  }
-  .conf-blurb__icon::after {
-  content: '!';
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.55rem;
-  color: rgba(82, 240, 180, 0.4);
-  font-weight: 700;
-  }
-  .conf-blurb a {
-  color: rgba(82, 240, 180, 0.4);
-  text-decoration: none;
-  border-bottom: 1px solid rgba(82, 240, 180, 0.15);
-  transition: color 0.2s, border-color 0.2s;
-  }
-  .conf-blurb a:hover {
-  color: #52f0b4;
-  border-color: rgba(82, 240, 180, 0.5);
-  }
-  @media (max-width: 768px) {
-  .conf-blurb {
-  position: relative;
-  right: auto;
-  top: auto;
-  transform: none;
-  max-width: 320px;
-  text-align: center;
-  margin-top: 2.5rem;
-  }
-  .conf-blurb__icon {
-  margin: 0 auto 0.6rem;
-  }
-}
+/* One scene: a dock on the lake at the top, then deeper water, then the lake bed. */
+:root{color-scheme:light dark;--ink:#f1f5f1;--mute:rgba(241,245,241,.8);--line:rgba(241,245,241,.22);--lit:#4ea6ff;--H:100vh}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:#0b1719;scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:300 17px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;text-shadow:0 1px 18px rgba(0,0,0,.22)}
+a{color:inherit}h1,h2{font-weight:400;line-height:1.08;margin:0}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+.page{position:relative;z-index:1}
+.wi{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
+<canvas id="gl" aria-hidden="true"></canvas>
 
-<canvas id="text-source"></canvas>
-<canvas id="gl-canvas"></canvas>
+<style>
+.wxb{position:fixed;z-index:5;top:68px;left:clamp(20px,4vw,56px);width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(16,26,24,.34);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;cursor:pointer;color:#fff;padding:0;transition:transform .2s,background .3s}
+.wxb:hover{transform:scale(1.06);background:rgba(16,26,24,.5)}
+.wxb svg{width:24px;height:24px;stroke-width:2.8;filter:drop-shadow(0 0 3px var(--lit)) drop-shadow(0 0 9px var(--lit));transition:opacity .25s}
+.wxr{position:fixed;z-index:5;top:59px;left:calc(clamp(20px,4vw,56px) - 9px);width:64px;height:64px;pointer-events:none;overflow:visible;transition:transform .35s ease}
+.wxr path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wxr .u path{stroke:rgba(16,26,24,.4);stroke-width:4.4}.wxr .o path{stroke:#fff;stroke-width:2}
+.wxb:hover+.wxr{transform:rotate(24deg)}
+.wxr.spin{animation:wxspin .85s cubic-bezier(.25,.8,.3,1)}
+@keyframes wxspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+</style>
+<button class="wxb" id="wxb" type="button" aria-label="Change the weather"></button>
+<svg class="wxr" id="wxr" viewBox="0 0 74 74" aria-hidden="true"><g class="u"><path d="M8.4 20.5A33 33 0 0 1 62.3 15.8M61.5 8.6L62.3 15.8L55.4 13.8M65.6 53.5A33 33 0 0 1 11.7 58.2M12.5 65.4L11.7 58.2L18.6 60.2"/></g><g class="o"><path d="M8.4 20.5A33 33 0 0 1 62.3 15.8M61.5 8.6L62.3 15.8L55.4 13.8M65.6 53.5A33 33 0 0 1 11.7 58.2M12.5 65.4L11.7 58.2L18.6 60.2"/></g></svg>
 
-<nav>
-  <a href="#hero" class="nav-logo buoy" id="b-logo"><span class="nav-led"></span>REMINDR</a>
-  <ul class="nav-links">
-    <li><a href="#projects" class="buoy">Projects</a></li>
-    <li><a href="#about" class="buoy">About Us</a></li>
-    <li><a href="#contact" class="buoy">Contact</a></li>
+<div class="page">
+<style>
+.hero{position:relative;height:var(--H);color:light-dark(#1b2a22,var(--ink));text-shadow:light-dark(0 1px 20px rgba(255,255,250,.6),0 1px 22px rgba(0,0,0,.5));transition:color .8s}
+:root[data-wx=storm] .hero{color:var(--ink);text-shadow:0 1px 22px rgba(0,0,0,.5)}
+.nav{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:22px clamp(20px,4vw,56px)}
+.logo{font:400 30px/1 'Bebas Neue',sans-serif;letter-spacing:.06em;text-decoration:none}
+.nav a:last-child{text-decoration:none;font-weight:400;border-bottom:1px solid currentColor;padding-bottom:2px}
+.hc{position:absolute;top:22%;left:clamp(20px,11vw,180px);right:20px;max-width:620px}
+.dash{color:var(--lit);-webkit-text-stroke:1px light-dark(rgba(20,32,26,.5),transparent);text-shadow:0 0 10px var(--lit),0 0 2px rgba(0,0,0,.35);transition:color .8s,text-shadow .8s}
+.hc h1{font-size:clamp(46px,7vw,92px);font-weight:500;letter-spacing:-.01em}
+.hc p{margin:18px 0 0;max-width:30ch;font-size:clamp(17px,1.5vw,20px);font-weight:400}
+.dev{position:absolute;pointer-events:none;z-index:2;will-change:transform}
+.dev svg{width:100%;height:100%;display:block;overflow:visible}
+.dev .di{color:#fff;opacity:.35;transition:opacity .6s}.dev .di.on{opacity:1;filter:url(#dglow)}
+</style>
+<header class="hero" id="top">
+  <nav class="nav" aria-label="Main"><a class="logo" href="#top">REMIND<span class="dash">-</span>R</a><a href="#notify">Get notified</a></nav>
+  <div class="hc">
+    <h1>Rain Remind<span class="dash">-</span>r</h1>
+    <p>A quiet light by your door. It tells you when to take the umbrella.</p>
+  </div>
+</header>
+<div class="dev" id="dev" aria-hidden="true"></div>
+
+<style>
+main{padding:12vh 0 0}
+.sec{max-width:640px;margin-left:clamp(20px,11vw,180px);padding:16vh 20px 16vh 0}
+.sec h2{font-size:clamp(30px,3.6vw,44px);margin-bottom:18px}
+.sec>p{margin:0;color:var(--mute);max-width:46ch}
+.icons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:48px;max-width:520px}
+.icons button{font:inherit;font-size:14px;color:var(--mute);background:none;border:0;padding:6px 0;cursor:pointer;text-align:center;transition:color .5s;text-shadow:inherit}
+.icons svg{width:100%;max-width:60px;height:auto;display:block;margin:0 auto 10px;stroke-width:2.2;opacity:.75;transition:opacity .5s,filter .5s,color .5s}
+.icons .on{color:var(--ink)}.icons .on svg{color:#fff;opacity:1;filter:drop-shadow(0 0 4px var(--lit)) drop-shadow(0 0 10px var(--lit))}
+.live{margin-top:28px!important;font-size:15px}
+.frames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:44px}
+.frames figure{margin:0;aspect-ratio:4/5;border:1px solid var(--line);background:rgba(241,245,241,.04);display:grid;place-items:center;text-align:center;padding:10px;font-size:14px;color:var(--mute);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.frames figure:first-child{grid-column:1/-1;aspect-ratio:16/9}
+.how{list-style:none;padding:0;margin:36px 0 0;display:grid;gap:22px}
+.how li{font-size:clamp(22px,2.4vw,28px);font-weight:300;line-height:1.25}
+.how li span{display:block;font-size:16px;color:var(--mute);margin-top:6px}
+.log{list-style:none;padding:0;margin:36px 0 0}
+.log li.old{display:none}.log.all li.old{display:grid}
+.more{margin-top:22px;font:inherit;font-size:15px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0;cursor:pointer;text-shadow:inherit}.more:hover{border-color:var(--ink)}
+.log li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;padding:18px 0;border-top:1px solid var(--line)}
+.log time{color:var(--mute);font-size:15px;padding-top:2px}
+.log b{display:block;font-weight:500}.log span{display:block;color:var(--mute);font-size:15px;margin-top:4px}
+@media(max-width:520px){.log li{grid-template-columns:minmax(0,1fr);gap:2px}}
+details{border-top:1px solid var(--line)}.faqs{margin-top:28px;border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:16px;padding:18px 0;font-weight:400}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';font-size:22px;line-height:1;font-weight:300;transition:transform .2s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin:0 0 20px;color:var(--mute);font-size:16px}
+</style>
+<main>
+<section class="sec" id="lights">
+  <h2 class="buoy">Five lights</h2>
+  <p class="buoy">A light band and five weather icons sit at the top of the stand. The icon for the coming weather lights up.</p>
+  <div class="icons buoy" id="icons"></div>
+  <p class="live" id="live" hidden></p>
+</section>
+
+<section class="sec" id="photos">
+  <h2 class="buoy">The ALPHA prototype</h2>
+  <p class="buoy">It is printing now. Photos come next.</p>
+  <!-- PHOTO SLOTS: replace each <figure> with <figure><img src="..." alt="..." style="width:100%;height:100%;object-fit:cover"></figure> -->
+  <div class="frames">
+    <figure class="buoy">By the front door</figure>
+    <figure class="buoy">Umbrella in the stand</figure>
+    <figure class="buoy">At night</figure>
+    <figure class="buoy">On the printer</figure>
+  </div>
+</section>
+
+<section class="sec" id="how">
+  <h2 class="buoy">How it works</h2>
+  <ol class="how">
+    <li class="buoy">Put it by your door.<span>Set the stand next to the door you use most, and plug it in.</span></li>
+    <li class="buoy">Connect it once.<span>Use your phone to pick your Wi-Fi and your location.</span></li>
+    <li class="buoy">Look as you leave.<span>No screen and no app. One light tells you the weather.</span></li>
+  </ol>
+</section>
+
+<section class="sec" id="log">
+  <h2 class="buoy">Dev log</h2>
+  <p class="buoy">A year and a half of building, breaking and starting over.</p>
+  <ul class="log" id="logl">
+    <li class="buoy"><time>Dec 2026</time><div><b>ALPHA is on the printer</b><span>Second prototype of Design 2. This one is mostly for photos and video, so this site can finally show something other than empty boxes. Black body, light band up top, five icons under it. I also lost my local firmware folder this month and had to piece v1.2.0 back together from old notes. Rewriting it from the ground up anyway.</span></div></li>
+    <li class="buoy"><time>Nov 2026</time><div><b>Back to the umbrella stand</b><span>Funny thing. The very first idea was an umbrella stand with a light on it. Over a year later I'm back there. Design 2 is a 206 mm cylinder in Onshape with the weather icons wrapped around the outside, each one with its own LED.</span></div></li>
+    <li class="buoy"><time>Nov 2026</time><div><b>Six icons, then five</b><span>Started with Sunny, Cloudy, Rainy, Thunder, Snow and Pollen. Pollen got cut when I found out the weather data I use only has pollen for Europe. So five icons, 10° apart.</span></div></li>
+    <li class="buoy"><time>Nov 2026</time><div><b>Someone already did this</b><span>Did a proper prior art dig. A company sold an umbrella with a glowing handle back in 2006, and there was a light-up umbrella stand in 2015. Patenting it probably isn't worth it, so the goal is to make the nicest one, not the first one. Also found out the free weather API isn't licensed for commercial products. That's on the list before anything ships.</span></div></li>
+    <li class="buoy"><time>Oct 2026</time><div><b>Board number three</b><span>New 12 V main board. Two layers this time and a different buck converter (LMR51420). Reverse polarity protection went straight to the top of the list, because I've already killed a board that way.</span></div></li>
+    <li class="buoy"><time>Sep 2026</time><div><b>Works on USB, not on 12 V</b><span>On USB everything comes up fine. Plug in the 12 V barrel jack and the setup hotspot just doesn't show up. Spent a lot of time with the serial monitor on this one.</span></div></li>
+    <li class="buoy old"><time>May 2026</time><div><b>Boards came in</b><span>First 4-layer boards and a stencil from JLCPCB, reflowed on a cheap hot plate. One board wouldn't show up over USB, and it took me a while to figure out my multimeter was reading 10x high.</span></div></li>
+    <li class="buoy old"><time>Apr 2026</time><div><b>Design 1 gets a body</b><span>3D printed ring base with a diffuser on top and some weight in the bottom so it doesn't tip. The diffuser is a 283 mm ring with a C-shaped profile, which is right at the edge of most printer beds. My own printer was dead at the time, which didn't help.</span></div></li>
+    <li class="buoy old"><time>Mar–May 2026</time><div><b>v1.2.0</b><span>Rewrote the firmware from scratch for an addressable strip. Bugs on the way: a watchdog crash from turning off interrupts during LED updates, colours coming out wrong because the strip was RGB and not BRG, flicker fixed with a 330 Ω resistor on the data line, and the forecast hour being off because of time zones. The setup page got a lot better too. Wi-Fi bars, "looks like you're in Victoria", colour presets and a live preview on the real LEDs.</span></div></li>
+    <li class="buoy old"><time>Mar 2026</time><div><b>Killed a board</b><span>Hooked up the LED strip with 12 V and ground swapped. The 12 V went down the data line into the ESP32 and that was the end of that board. Lesson learned.</span></div></li>
+    <li class="buoy old"><time>Mar 2026</time><div><b>My own PCB</b><span>Laid out a custom board in KiCad. ESP32-C3, a buck from 12 V down to 3.3 V, and USB-C for programming. Went 4-layer mostly so the USB lines would have the right impedance.</span></div></li>
+    <li class="buoy old"><time>Mar 2026</time><div><b>First firmware</b><span>Two plain 12 V strips, blue for rain and yellow for UV, switched with MOSFETs. It worked, but two colours can only say so much, so I moved to an addressable strip. Also found the time zone offset saving as 10 seconds instead of minus 7 hours.</span></div></li>
+    <li class="buoy old"><time>Mar 2026</time><div><b>remind-r.ca goes live</b><span>Put the first version of this site up on GitHub Pages, with a water effect you could push around with your mouse. Some of that water is still here.</span></div></li>
+    <li class="buoy old"><time>Early 2026</time><div><b>First board</b><span>The first custom board didn't work. I kind of expected that. It had a power mux, a 5 V regulator and a 3.3 V regulator, which is a lot more than it needed.</span></div></li>
+    <li class="buoy old"><time>2025</time><div><b>The idea</b><span>An umbrella stand with a light that turns on when rain is coming, so you never walk out without one. Everything after this is me overcomplicating it and then un-overcomplicating it.</span></div></li>
   </ul>
-</nav>
+  <button class="more" id="more" type="button" aria-expanded="false">Show older entries</button>
+</section>
 
-<div id="ui">
-  <div class="section" id="hero">
-    <div class="cta-group">
-      <p class="tagline">Smart LED reminders — subtley woven into everyday life.</p>
-      <a href="#projects" class="btn-cta buoy" id="b-btn">See Our Work</a>
-      <div class="explore">Scroll to Explore<div class="explore-line"></div></div>
-    </div>
-    <div class="cmeta cm-bl">Smart IoT // 2026<br>remind-r.ca</div>
-    <div class="cmeta cm-br">Est. 2026 //<br>Design No. 01</div>
-    <div class="conf-blurb buoy">
-      <span class="conf-blurb__icon"></span>
-      This site is under active development. All content is confidential and may not be shared or reproduced. By continuing, you agree to our <a href="terms.html">Terms&nbsp;of&nbsp;Access</a>.
-    </div>
+<section class="sec" id="faq">
+  <h2 class="buoy">Questions</h2>
+  <div class="faqs">
+    <details><summary>Does it need Wi-Fi?</summary><p>Yes. It uses your home Wi-Fi to get the forecast for your location. You set it up one time.</p></details>
+    <details><summary>Is there an app?</summary><p>No. It does not replace your weather app. It is a light you see as you go out the door.</p></details>
+    <details><summary>When can I get one?</summary><p>Not yet. After the prototype is proven, it will be made in small batches.</p></details>
+    <details><summary>Who makes it?</summary><p>Remind-r, a small hardware company in Victoria, BC.</p></details>
   </div>
+</section>
+</main>
 
-   <div class="section" id="projects" style="padding-bottom: 0;">
-    <h2 class="section-title buoy" style="margin-bottom: 0.5rem;">Projects</h2>
-    <p class="section-text buoy" style="margin-bottom: 1.5rem;">Explore our latest integrations bringing ambient computing into the home environment. Seamless, invisible, and strictly there when you need it.</p>
-
-    <!-- MOBILE ONLY: Blurb above cards -->
-    <p class="section-text buoy projects-blurb-mobile">Simple devices that stay quiet until they have something worth saying. No screens, no notifications — just a light that tells you what you need to know, right when you need to know it.</p>
-
-    <div class="projects-row">
-      
-      <!-- RAIN REMINDR — Large left card -->
-      <a href="rain-remindr.html" class="project-card project-card--large buoy">
-        <img src="image.png" class="project-card__img" alt="Rain Remindr">
-        <div class="project-card__overlay"></div>
-        <h3 class="project-card__title">Rain Remindr</h3>
-        <span class="project-card__btn">Learn More</span>
-      </a>
-
-      <!-- RIGHT COLUMN: Garbage card + blurb stacked -->
-      <div class="projects-right-col">
-        <a href="garbage_remindr.html" class="project-card project-card--small buoy">
-          <img src="Concept Image.png" class="project-card__img" alt="Garbage Remindr">
-          <div class="project-card__overlay"></div>
-          <h3 class="project-card__title">Garbage Remindr</h3>
-          <span class="project-card__btn">Learn More</span>
-        </a>
-
-        <!-- DESKTOP ONLY: Blurb below garbage card -->
-        <div class="projects-blurb-desktop buoy">
-          <p class="section-text" style="text-align:left;font-size:0.95rem;max-width:none;">Simple devices that stay quiet until they have something worth saying. No screens, no notifications — just a light that tells you what you need to know, right when you need to know it.</p>
-        </div>
-      </div>
-
-    </div>
-    </div>
-
-  <div class="section" id="about">
-   <h2 class="section-title buoy">About Us</h2>
-   <p class="section-text buoy">Two guys from Victoria British Columbia, dedicated to building technology that stays out of your way.</p>
- 
-   <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:2rem;margin-top:2.5rem;width:100%;max-width:900px;">
- 
-     <!-- ADAM -->
-     <div class="glass-card buoy" style="max-width:380px;text-align:left;align-items:flex-start;">
-       <div style="width:100%;height:220px;border-radius:10px;background:rgba(82,240,180,0.06);border:1px solid rgba(82,240,180,0.15);display:flex;align-items:center;justify-content:center;overflow:hidden;">
-         <img src="Early Design Selfie.jpeg" alt="Adam Geggie-Bowker" class="headshot-img">
-       </div>
-       <div style="margin-top:0.8rem;">
-         <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.8rem;color:#c8ede8;letter-spacing:0.06em;line-height:1;">Adam Geggie-Bowker</h3>
-         <p style="font-family:'Barlow Condensed',sans-serif;font-size:0.7rem;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:rgba(82,240,180,0.5);margin-top:0.3rem;">Co-Founder · Lead Designer</p>
-       </div>
-       <p class="section-text" style="text-align:left;font-size:0.95rem;margin:0;">Description Placeholder</p>
-       <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:0.5rem;">
-         <a href="#" class="buoy" style="font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:rgba(200,237,232,0.4);text-decoration:none;border:1px solid rgba(82,240,180,0.15);padding:0.35rem 0.85rem;border-radius:2px;transition:all 0.2s;" onmouseenter="this.style.color='#c8ede8';this.style.borderColor='rgba(82,240,180,0.4)'" onmouseleave="this.style.color='rgba(200,237,232,0.4)';this.style.borderColor='rgba(82,240,180,0.15)'">LinkedIn</a>
-         <a href="#" class="buoy" style="font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:rgba(200,237,232,0.4);text-decoration:none;border:1px solid rgba(82,240,180,0.15);padding:0.35rem 0.85rem;border-radius:2px;transition:all 0.2s;" onmouseenter="this.style.color='#c8ede8';this.style.borderColor='rgba(82,240,180,0.4)'" onmouseleave="this.style.color='rgba(200,237,232,0.4)';this.style.borderColor='rgba(82,240,180,0.15)'">GitHub</a>
-         <a href="#" class="buoy" style="font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:rgba(200,237,232,0.4);text-decoration:none;border:1px solid rgba(82,240,180,0.15);padding:0.35rem 0.85rem;border-radius:2px;transition:all 0.2s;" onmouseenter="this.style.color='#c8ede8';this.style.borderColor='rgba(82,240,180,0.4)'" onmouseleave="this.style.color='rgba(200,237,232,0.4)';this.style.borderColor='rgba(82,240,180,0.15)'">Instagram</a>
-       </div>
-     </div>
- 
-     <!-- DAWSEN -->
-     <div class="glass-card buoy" style="max-width:380px;text-align:left;align-items:flex-start;">
-       <div style="width:100%;height:220px;border-radius:10px;background:rgba(82,240,180,0.06);border:1px solid rgba(82,240,180,0.15);display:flex;align-items:center;justify-content:center;overflow:hidden;">
-         <img src="daweson headshot.jfif" alt="Dawsen Foreman" class="headshot-img">
-       </div>
-       <div style="margin-top:0.8rem;">
-         <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.8rem;color:#c8ede8;letter-spacing:0.06em;line-height:1;">Dawsen Foreman</h3>
-         <p style="font-family:'Barlow Condensed',sans-serif;font-size:0.7rem;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:rgba(82,240,180,0.5);margin-top:0.3rem;">Co-Founder · Business</p>
-       </div>
-       <p class="section-text" style="text-align:left;font-size:0.95rem;margin:0;">Description Placeholder</p>
-       <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:0.5rem;">
-         <a href="#" class="buoy" style="font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:rgba(200,237,232,0.4);text-decoration:none;border:1px solid rgba(82,240,180,0.15);padding:0.35rem 0.85rem;border-radius:2px;transition:all 0.2s;" onmouseenter="this.style.color='#c8ede8';this.style.borderColor='rgba(82,240,180,0.4)'" onmouseleave="this.style.color='rgba(200,237,232,0.4)';this.style.borderColor='rgba(82,240,180,0.15)'">LinkedIn</a>
-         <a href="#" class="buoy" style="font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:rgba(200,237,232,0.4);text-decoration:none;border:1px solid rgba(82,240,180,0.15);padding:0.35rem 0.85rem;border-radius:2px;transition:all 0.2s;" onmouseenter="this.style.color='#c8ede8';this.style.borderColor='rgba(82,240,180,0.4)'" onmouseleave="this.style.color='rgba(200,237,232,0.4)';this.style.borderColor='rgba(82,240,180,0.15)'">Instagram</a>
-       </div>
-     </div>
- 
-   </div>
- </div>
-  
-  <div class="section" id="contact">
-    <h2 class="section-title buoy">Contact</h2>
-    <p class="section-text buoy">Lets make life a little easier :)</p>
-    <br>
-    <a href="contact.html" class="btn-cta buoy">Get In Touch</a>
-  </div>
+<style>
+.foot{max-width:640px;margin-left:clamp(20px,11vw,180px);padding:16vh 20px 30vh 0}
+.foot h2{font-size:clamp(30px,3.6vw,44px);margin-bottom:14px}
+.foot>p{margin:0 0 28px;color:var(--mute)}
+.foot label{display:flex;align-items:center;border-bottom:1px solid var(--ink);max-width:440px}
+.foot input{flex:1;border:0;background:none;font:400 17px Figtree,sans-serif;color:var(--ink);padding:12px 0;outline:none}
+.foot input::placeholder{color:var(--mute)}
+.foot button{border:0;background:none;font-size:24px;color:var(--ink);cursor:pointer;width:44px;height:44px}
+.msg{min-height:1.6em;margin:12px 0 0;font-size:15px;color:var(--mute)}
+.fine{margin:56px 0 0;font-size:14px;color:var(--mute)}
+</style>
+<footer class="foot" id="notify">
+  <h2 class="buoy">Get notified</h2>
+  <p class="buoy">One email when the first batch is ready.</p>
+  <form id="subf" novalidate>
+    <input type="hidden" name="_subject" value="Newsletter signup">
+    <label><input id="email" name="email" type="email" placeholder="Your email" autocomplete="email" required aria-label="Email address"><button type="submit" aria-label="Subscribe">→</button></label>
+    <p class="msg" id="subm" role="status"></p>
+  </form>
+  <p class="fine">© 2026 Remind-r · Victoria, BC · GB@remind-r.ca</p>
+</footer>
 </div>
 
-<div class="cur" id="cur"></div>
-<div class="cur-ring" id="curRing"></div>
-
 <script>
-// ═══════════════════════════
-// CURSOR
-// ═══════════════════════════
-const cur = document.getElementById('cur');
-const curRing = document.getElementById('curRing');
-let mx=window.innerWidth/2, my=window.innerHeight/2, rx=mx, ry=my;
+{
+const $=i=>document.getElementById(i),root=document.documentElement;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isDark=()=>{const t=root.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const WL=.62; /* horizon / waterline, in screen heights from the top of the page */
 
-document.addEventListener('mousemove',e=>{
-  mx=e.clientX; my=e.clientY; 
-  cur.style.left=mx+'px'; cur.style.top=my+'px';
-});
+/* ---------- Icons: the same five symbols as on the device ---------- */
+const ICON={
+  sun:'<circle cx="24" cy="24" r="8"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/>',
+  cloud:'<path d="M11.6 21.4A6.2 6.2 0 1 1 22.8 16.6"/><path d="M17 6.5v3M9 10l2 2M25 10l-2 2M5.5 18h3"/><path d="M14 38h22a7 7 0 0 0 .8-14A10 10 0 0 0 18 24.6 7 7 0 0 0 14 38Z"/>',
+  rain:'<path d="M12 29h24a7 7 0 0 0 .8-14A10 10 0 0 0 16 15.6 7 7 0 0 0 12 29Z"/><path d="M17 34l-2.5 7M24 34l-2.5 7M31 34l-2.5 7"/>',
+  storm:'<path d="M27 4L13 27h10l-3 17 15-24H25z"/>',
+  snow:'<path d="M24 5v38M7.5 14.5l33 19M7.5 33.5l33-19M19 8.5l5 4 5-4M19 39.5l5-4 5 4M6.5 20.5l6.2-1.1-2.2-5.9M41.5 27.5l-6.2 1.1 2.2 5.9M6.5 27.5l6.2 1.1-2.2 5.9M41.5 20.5l-6.2-1.1 2.2-5.9"/>'};
+const svgI=(k,cls='')=>`<svg class="wi ${cls}" viewBox="0 0 48 48" aria-hidden="true">${ICON[k]}</svg>`;
+const ORDER=['sun','cloud','rain','storm','snow'];
+const NAME={sun:'Sunny',cloud:'Cloudy',rain:'Rain',storm:'Thunder',snow:'Snow'};
 
-(function animCur(){
-  rx+=(mx-rx)*0.1; ry+=(my-ry)*0.1; 
-  curRing.style.left=rx+'px'; curRing.style.top=ry+'px'; 
-  requestAnimationFrame(animCur);
-})();
+/* ---------- Weather looks ---------- */
+const WX={
+  sun:{lit:'#ffc94d',sky:['#fbf5dc','#fffcf0'],hill:['#d2e3a2','#b9d389','#9fc374'],tree:['#6ea455','#9bcc7c'],lake:['#c6e2d3','#a2c7b7'],
+       under:['#a2c7b7','#477b72','#1a4142','#0b1b1c'],cn:2.4,cs:1,deck:0,cl:['#ffffff','#e6ece2'],rain:0,snow:0,heat:1,ice:0,storm:0,wet:0,sunD:1},
+  cloud:{lit:'#dfe7ec',sky:['#d6dbd2','#eaebe4'],hill:['#d2c79f','#bfae7f','#a99a6a'],tree:['#b4732e','#d9a057'],lake:['#adbfae','#98ad9e'],
+       under:['#98ad9e','#47655f','#1d3839','#0b1719'],cn:12,cs:1.25,deck:.55,cl:['#f6f6f1','#c6ccc3'],rain:0,snow:0,heat:0,ice:0,storm:0,wet:0,sunD:0},
+  rain:{lit:'#4ea6ff',sky:['#c1cbc3','#dce2da'],hill:['#b7c6ab','#9fb294','#879d7c'],tree:['#56785a','#7a9872'],lake:['#a2b7ad','#93a9a0'],
+       under:['#93a9a0','#42605c','#1a3436','#0a1618'],cn:15,cs:1.35,deck:.85,cl:['#c9d0ca','#8b9690'],rain:.8,snow:0,heat:0,ice:0,storm:0,wet:1,sunD:0},
+  storm:{lit:'#a77bff',sky:['#6c7875','#96a09b'],hill:['#7e8c82','#6b7a70','#5a695f'],tree:['#3e5045','#55685a'],lake:['#7d918a','#6e837c'],
+       under:['#6e837c','#2f4744','#142729','#081213'],cn:16,cs:1.5,deck:1,cl:['#959e99','#4b5450'],rain:1,snow:0,heat:0,ice:0,storm:1,wet:1,sunD:0},
+  snow:{lit:'#bfeaff',sky:['#dbe3e6','#f2f5f4'],hill:['#eef2f3','#e1e8ea','#d2dcdf'],tree:['#4e6356','#6a7f71'],lake:['#a5bac0','#8ea4ab'],
+       under:['#8ea4ab','#3d5a60','#182f35','#09151a'],cn:7,cs:1.15,deck:.3,cl:['#fafbfa','#d3dadb'],rain:0,snow:1,heat:0,ice:1,storm:0,wet:0,sunD:0}};
+const DARK_UNDER=['#142120','#0f1c1c','#0a1516','#050c0d'];
 
-document.querySelectorAll('a,.btn-cta').forEach(el=>{
-  el.addEventListener('mouseenter',()=>{cur.style.width='16px';cur.style.height='16px';curRing.style.width='44px';curRing.style.height='44px'});
-  el.addEventListener('mouseleave',()=>{cur.style.width='8px';cur.style.height='8px';curRing.style.width='32px';curRing.style.height='32px'});
-});
-
-// ═══════════════════════════
-// TEXT CANVAS
-// ═══════════════════════════
-const textCanvas = document.getElementById('text-source');
-const tCtx = textCanvas.getContext('2d');
-
-function drawTextScene(w, h) {
-  textCanvas.width=w; 
-  
-  // Find fitting font size
-  let lo=10,hi=600;
-  for(let i=0;i<20;i++){
-    const mid=(lo+hi)/2;
-    tCtx.font=`${mid}px 'Bebas Neue',serif`;
-    tCtx.measureText('REMINDR').width < w*0.99 ? lo=mid : hi=mid;
-  }
-  
-  const fontSize=lo;
-  const lineH=fontSize*0.88;
-  
-  // Calculate exact height needed for perfect seamless repeating
-  const rows=Math.ceil(h/lineH) + 1;
-  textCanvas.height=rows*lineH; 
-
-  tCtx.fillStyle='#0d2d27';
-  tCtx.fillRect(0,0,w,textCanvas.height);
-  
-  const colors=['rgba(20,90,75,0.55)','rgba(22,100,84,0.68)','rgba(24,110,92,0.78)',
-    'rgba(26,122,102,0.88)','rgba(28,135,112,0.94)','rgba(30,148,122,1.0)',
-    'rgba(32,160,130,1.0)','rgba(34,172,140,1.0)'];
-    
-  tCtx.textAlign='center'; tCtx.textBaseline='top';
-  tCtx.font=`${fontSize}px 'Bebas Neue',serif`;
-  for(let r=0;r<rows;r++){
-    tCtx.fillStyle=colors[Math.min(r,colors.length-1)];
-    tCtx.fillText('REMINDR',w/2,r*lineH);
-  }
+/* ---------- Perspective dock, from a shore off the right edge ---------- */
+let D=null;
+function dockGeo(w,h){
+  const A=w/h,Ks=1.3*Math.min(1,Math.max(.75,A/1.2));
+  const Yw=WL*h,f=h-Yw,camH=1.4,vx=w*.5;
+  const pr=(X,Y,Z)=>[vx+X*f/Z,Yw+f*(camH-Y)/Z];
+  /* starts past the right edge far out on the pond (for any screen width) and ends near the middle */
+  const Z0=7,Z1=2.4,X0=(w*1.1+60-vx)*Z0/f,X1=(w*.64-vx)*Z1/f;
+  const P0=[X0,Z0],P1=[X1,Z1],L=Math.hypot(P1[0]-P0[0],P1[1]-P0[1]),dir=[(P1[0]-P0[0])/L,(P1[1]-P0[1])/L],n=[dir[1],-dir[0]];
+  const W3=(t,off)=>[P0[0]+dir[0]*t*L+n[0]*off,P0[1]+dir[1]*t*L+n[1]*off];
+  const at=(t,off,Y)=>{const[X,Z]=W3(t,off);return pr(X,Y,Z)};
+  const zAt=(t,off)=>W3(t,off)[1];
+  return {w,h,Yw,f,pr,at,zAt,L,Ks,hw:.5*Ks,Yd:.16*Ks,th:.07*Ks,tDev:1-.62*Ks/L};
 }
 
-// ═══════════════════════════
-// WEBGL
-// ═══════════════════════════
-const glCanvas = document.getElementById('gl-canvas');
-const gl = glCanvas.getContext('webgl',{alpha:false}) || glCanvas.getContext('experimental-webgl',{alpha:false});
-
-const vsSource = `
-  attribute vec2 a_pos;
-  varying vec2 v_uv;
-  void main(){
-    v_uv = vec2(a_pos.x*0.5+0.5, 0.5-a_pos.y*0.5);
-    gl_Position = vec4(a_pos,0.0,1.0);
+/* ---------- Scene painter: one canvas per weather (colour) + one mask ---------- */
+/* mask: red = water (may ripple), green = solid (dock), blue = how much click ripples move the solid */
+const canA=document.createElement('canvas'),canB=document.createElement('canvas');
+const mask=document.createElement('canvas'),mx=mask.getContext('2d',{willReadFrequently:true});
+const poly=(c,pts,col)=>{c.fillStyle=col;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
+function drawDock(c,g,wx,mode){
+  const M=mode==='mask',S='rgb(0,255,128)',{at,zAt,hw,Yd,th,L,Ks,f,w,h}=g;
+  const wood=wx.wet?{top:[128,104,80],side:'#5c4634',post:['#35291e','#64503c','#433426'],brace:'#46372a',cap:'#76604a'}
+                   :{top:[172,142,110],side:'#7b5d43',post:['#45372a','#8a6c50','#574432'],brace:'#5c4735',cap:'#9a7c5e'};
+  let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const pr=.065*Ks,capY=Yd+.12*Ks;
+  const posts=[];for(let d=.3;d<L-.1;d+=.62*Ks)[-1,1].forEach(sg=>posts.push([d/L,sg*(hw-.03*Ks)]));
+  posts.push([1-.03*Ks/L,-(hw-.03*Ks)],[1-.03*Ks/L,hw-.03*Ks]);
+  posts.sort((a,b)=>zAt(b[0],b[1])-zAt(a[0],a[1]));
+  const vis=([t,o])=>{const x=at(t,o,0)[0];return x>-40&&x<w+40};
+  if(!M){
+    /* shadow of the deck on the water, then pilings fading down into it */
+    poly(c,[at(0,-hw-.05*Ks,0),at(1,-hw-.05*Ks,0),at(1,hw-.12*Ks,0),at(0,hw-.12*Ks,0)],wx.snow?'rgba(30,40,45,.16)':'rgba(15,25,22,.2)');
+    posts.forEach(p=>{if(!vis(p))return;const[t,o]=p,z=zAt(t,o),[x,y0]=at(t,o,0),[,y1]=at(t,o,-.75*Ks),wd=pr*2*f/z;
+      const gr=c.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,'rgba(55,45,35,.62)');gr.addColorStop(1,'rgba(55,45,35,0)');c.fillStyle=gr;c.fillRect(x-wd/2,y0,wd,y1-y0)});
   }
-`;
-
-const fsSource = `
-  precision highp float;
-  varying vec2 v_uv;
-
-  uniform sampler2D u_scene;
-  uniform float u_time;
-  uniform vec2  u_resolution;
-  uniform float u_scrollY;
-
-  uniform vec2  u_tPos[24];
-  uniform vec2  u_tVel[24];
-  uniform float u_tAge[24];
-  uniform int   u_tCount;
-
-  uniform vec2  u_wPos[6];
-  uniform float u_wAge[6];
-  uniform float u_wStr[6];
-  uniform int   u_wCount;
-
-  vec2 getDisplacement(vec2 uv){
-    vec2 disp = vec2(0.0);
-    vec2 aspect = vec2(u_resolution.x / u_resolution.y, 1.0);
-
-    // Ambient ripple
-    disp.x += sin(uv.x*3.8+u_time*0.6)*0.0012 + sin(uv.y*5.2+u_time*0.45)*0.0008;
-    disp.y += cos(uv.x*4.5+u_time*0.55)*0.0012 + cos(uv.y*2.8+u_time*0.7)*0.0008;
-
-    // Trail
-    for(int i=0; i<24; i++){
-      if(i >= u_tCount) break;
-      vec2 diff  = (uv - u_tPos[i]) * aspect;
-      float dist = length(diff);
-      float spatial  = exp(-dist*dist*55.0);
-      float temporal = exp(-u_tAge[i]*1.0);
-      disp += u_tVel[i] * spatial * temporal * 0.055;
-      vec2 perp = vec2(-u_tVel[i].y, u_tVel[i].x);
-      disp += perp * sin(dist*22.0) * spatial * temporal * 0.012;
-    }
-
-    // Waves
-    for(int i=0; i<6; i++){
-      if(i >= u_wCount) break;
-      vec2 diff  = (uv - u_wPos[i]) * aspect;
-      float dist = length(diff);
-      float age  = u_wAge[i];
-      float str  = u_wStr[i];
-      float front    = age * 0.32;
-      float envelope = exp(-pow((dist - front) / 0.045, 2.0));
-      float fade     = exp(-age * 0.65);
-      float wave     = sin(dist*28.0 - age*10.0) * envelope * fade * str;
-      vec2 dir = dist > 0.0001 ? normalize(diff) : vec2(0.0);
-      disp += dir * wave * 0.032;
-    }
-    return disp;
+  const piling=([t,o],y0,y1)=>{const z=zAt(t,o),[x,ya]=at(t,o,y0),[,yb]=at(t,o,y1),wd=pr*2*f/z;
+    if(M){c.fillStyle=S;c.fillRect(x-wd/2,yb,wd,ya-yb+1);return}
+    const gr=c.createLinearGradient(x-wd/2,0,x+wd/2,0);gr.addColorStop(0,wood.post[0]);gr.addColorStop(.55,wood.post[1]);gr.addColorStop(1,wood.post[2]);
+    c.fillStyle=gr;c.fillRect(x-wd/2,yb,wd,ya-yb+1);
+    c.fillStyle='rgba(0,0,0,.16)';for(let k=1;k<3;k++)c.fillRect(x-wd/2,yb+(ya-yb)*k/3,wd,Math.max(.6,wd*.06))};
+  posts.forEach(p=>{if(vis(p))piling(p,0,Yd-th)});
+  /* cross bracing between the near pilings */
+  const near=posts.filter(p=>p[1]<0).sort((a,b)=>a[0]-b[0]);
+  c.strokeStyle=M?S:wood.brace;c.lineCap='butt';
+  for(let i=0;i<near.length-1;i++){const a=near[i],b=near[i+1];if(!vis(a)&&!vis(b))continue;c.lineWidth=Math.max(1,.035*Ks*f/zAt(a[0],a[1]));
+    c.beginPath();c.moveTo(...at(a[0],a[1]-.01,Yd-th));c.lineTo(...at(b[0],b[1]-.01,.03*Ks));c.moveTo(...at(a[0],a[1]-.01,.03*Ks));c.lineTo(...at(b[0],b[1]-.01,Yd-th));c.stroke()}
+  /* ladder off the end, down into the water */
+  const lz=zAt(1,0),lw=Math.max(.8,.014*Ks*f/lz),lr=[-.2,.02].map(o=>o*Ks);
+  if(!M){const rails=lr.map(o=>[at(1,o,Yd+.1*Ks),at(1,o,-.3*Ks)]);
+    rails.forEach(([[x,ya],[,yb]])=>{const gr=c.createLinearGradient(0,ya,0,yb);gr.addColorStop(0,'#9aa0a4');gr.addColorStop(.5,'#6d7377');gr.addColorStop(1,'rgba(90,96,100,0)');c.fillStyle=gr;c.fillRect(x-lw,ya,lw*2,yb-ya)});
+    c.strokeStyle='#7d8387';c.lineWidth=lw*1.4;for(let k=0;k<3;k++){const Y=Yd-th-.06*Ks-k*.07*Ks,a=at(1,lr[0],Y),b=at(1,lr[1],Y);c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()}}
+  else lr.forEach(o=>{const[x,ya]=at(1,o,Yd+.1*Ks),[,yw]=at(1,o,0);c.fillStyle=S;c.fillRect(x-lw,ya,lw*2,yw-ya)});
+  /* deck: end face, near beam, planks with gaps */
+  poly(c,[at(1,-hw,Yd),at(1,hw,Yd),at(1,hw,Yd-th),at(1,-hw,Yd-th)],M?S:wood.side);
+  poly(c,[at(0,-hw,Yd),at(1,-hw,Yd),at(1,-hw,Yd-th),at(0,-hw,Yd-th)],M?S:wood.side);
+  if(M)poly(c,[at(0,-hw,Yd),at(1,-hw,Yd),at(1,hw,Yd),at(0,hw,Yd)],S);
+  else{
+    poly(c,[at(0,-hw,Yd),at(1,-hw,Yd),at(1,hw,Yd),at(0,hw,Yd)],'rgba(32,24,16,.92)');
+    const pl=.17*Ks,gap=.022*Ks,[r,g2,b]=wood.top;
+    for(let d=0;d<L;d+=pl){const t0=d/L,t1=Math.min(1,(d+pl-gap)/L),k=.86+rnd()*.24,sn=rnd();if(at(t1,0,Yd)[0]>w+80)continue;
+      poly(c,[at(t0,-hw,Yd),at(t1,-hw,Yd),at(t1,hw,Yd),at(t0,hw,Yd)],`rgb(${r*k|0},${g2*k|0},${b*k|0})`);
+      if(wx.snow)poly(c,[at(t0,-hw*.97,Yd+.004),at(t1,-hw*.97,Yd+.004),at(t1,hw*.92,Yd+.004),at(t0,hw*.92,Yd+.004)],sn<.86?'rgba(248,251,252,.96)':'rgba(222,232,238,.9)')}
+    c.strokeStyle=wx.snow?'rgba(255,255,255,.75)':'rgba(255,235,200,.25)';c.lineWidth=1;c.beginPath();c.moveTo(...at(0,-hw,Yd));c.lineTo(...at(1,-hw,Yd));c.stroke();
+    c.fillStyle='rgba(18,18,18,.55)';near.forEach(([t])=>{const z=zAt(t,-hw),[x,y]=at(t,-hw,Yd-th*.5);if(x<w+10){c.beginPath();c.arc(x,y,Math.max(.6,.011*Ks*f/z),0,7);c.fill()}});
+    if(wx.wet){c.strokeStyle='rgba(255,255,255,.13)';c.lineWidth=2;c.beginPath();c.moveTo(...at(.35,-hw*.25,Yd));c.lineTo(...at(.97,-hw*.25,Yd));c.stroke()}
   }
-
-  void main(){
-    vec2 disp = getDisplacement(v_uv);
-    
-    // SCROLLING LOGIC
-    vec2 scrollingUV = v_uv;
-    scrollingUV.y = fract(v_uv.y + (u_scrollY / u_resolution.y));
-    
-    vec2 sampledUV = scrollingUV + disp;
-    vec3 scene = texture2D(u_scene, sampledUV).rgb;
-
-    // Shimmer on the waves
-    float dispMag = length(disp) * 40.0;
-    vec3 shimmer = vec3(0.55, 0.98, 0.84);
-    vec3 col = mix(scene, shimmer, clamp(dispMag*0.35, 0.0, 0.28));
-
-    // 1. A LITTLE DARKER OVERALL: Increased the vignette shadow from 0.18 to 0.4
-    vec2 vig = v_uv * 2.0 - 1.0;
-    col *= 1.0 - dot(vig, vig) * 0.4;
-
-    // 2. THE ABYSS EFFECT: Taper into darkness the farther you scroll
-    // This calculates how far down you are (maxing out after 2 screen heights)
-    float scrollFade = clamp(u_scrollY / (u_resolution.y * 2.0), 0.0, 0.9);
-    
-    // The color of the "abyss" (a very, very dark green-black)
-    vec3 abyssColor = vec3(0.02, 0.06, 0.05); 
-    
-    // Mix the original scene into the abyss color based on scroll depth
-    col = mix(col, abyssColor, scrollFade);
-
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
-
-function makeShader(type,src){
-  const s=gl.createShader(type);
-  gl.shaderSource(s,src); gl.compileShader(s);
-  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s));return null;}
-  return s;
+  /* piling tops above the deck */
+  posts.forEach(p=>{if(!vis(p))return;piling(p,Yd,capY);if(!M){const z=zAt(p[0],p[1]),[x,y]=at(p[0],p[1],capY),wd=pr*2*f/z;
+    c.fillStyle=wx.snow?'#f4f8f9':wood.cap;c.beginPath();c.ellipse(x,y,wd/2,wd*.22,0,0,7);c.fill()}});
+  /* cleat with a coil of rope */
+  if(!M){const tt=1-.9*Ks/L,z=zAt(tt,-hw),[x,y]=at(tt,-hw*.8,Yd),s2=.05*Ks*f/z;c.fillStyle='#262626';c.fillRect(x-s2,y-s2*.4,s2*2,s2*.4);c.fillRect(x-s2*.3,y-s2*.15,s2*.6,s2*.25);
+    c.strokeStyle='#c9b68f';c.lineWidth=Math.max(1,s2*.22);c.beginPath();c.ellipse(x-s2*2.1,y-s2*.05,s2*.9,s2*.32,0,0,7);c.stroke();c.beginPath();c.ellipse(x-s2*2.1,y-s2*.05,s2*.55,s2*.2,0,0,7);c.stroke()}
+  if(!M){g.posts=[];posts.forEach(([t,o])=>{const[x,y]=at(t,o,0);if(x>-20&&x<w+20&&y<h)g.posts.push([x/w,y/h])})}
 }
-const prog=gl.createProgram();
-gl.attachShader(prog,makeShader(gl.VERTEX_SHADER,vsSource));
-gl.attachShader(prog,makeShader(gl.FRAGMENT_SHADER,fsSource));
-gl.linkProgram(prog); gl.useProgram(prog);
-
-const quadBuf=gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);
-gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-const aPos=gl.getAttribLocation(prog,'a_pos');
-gl.enableVertexAttribArray(aPos);
-gl.vertexAttribPointer(aPos,2,gl.FLOAT,false,0,0);
-
-const uTime   = gl.getUniformLocation(prog,'u_time');
-const uRes    = gl.getUniformLocation(prog,'u_resolution');
-const uScrollY= gl.getUniformLocation(prog,'u_scrollY');
-const uTPos   = gl.getUniformLocation(prog,'u_tPos');
-const uTVel   = gl.getUniformLocation(prog,'u_tVel');
-const uTAge   = gl.getUniformLocation(prog,'u_tAge');
-const uTCount = gl.getUniformLocation(prog,'u_tCount');
-const uWPos   = gl.getUniformLocation(prog,'u_wPos');
-const uWAge   = gl.getUniformLocation(prog,'u_wAge');
-const uWStr   = gl.getUniformLocation(prog,'u_wStr');
-const uWCount = gl.getUniformLocation(prog,'u_wCount');
-const uScene  = gl.getUniformLocation(prog,'u_scene');
-
-const sceneTex=gl.createTexture();
-gl.activeTexture(gl.TEXTURE0);
-gl.bindTexture(gl.TEXTURE_2D,sceneTex);
-gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-// CRITICAL: Set to REPEAT so the scrolled texture loops infinitely
-gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-gl.uniform1i(uScene,0);
-
-// ═══════════════════════════
-// TRAIL + WAVE STATE
-// ═══════════════════════════
-const MAX_TRAIL = 24;
-const MAX_WAVES = 6;
-let trail = [];   
-let waves = [];   
-
-const TRAIL_INTERVAL  = 16;    
-const SPEED_SCALE     = 0.04;  
-const MIN_SPEED       = 0.05;  
-
-
-let lastTrailAt    = 0;
-let lastWaveAt     = 0;
-let continuousMs   = 0;    
-let lastMX = window.innerWidth/2, lastMY = window.innerHeight/2;
-let lastMoveTime   = performance.now();
-let lastSpeed      = 0;
-
-// CLICK RIPPLE FUNCTION
-function createRipple(x, y, strength = 0.8) {
-  lastWaveAt = performance.now();
-  if (waves.length >= MAX_WAVES) waves.shift();
-  waves.push({ x: x / window.innerWidth, y: y / window.innerHeight, age: 0, str: strength });
+function drawScene(can,k,w,h,s){
+  const wx=WX[k],d=isDark(),c=can.getContext('2d'),g=dockGeo(w,h),Yw=g.Yw;
+  can.width=Math.round(w*s);can.height=Math.round(h*s);c.setTransform(s,0,0,s,0,0);
+  let gr=c.createLinearGradient(0,0,0,Yw);gr.addColorStop(0,wx.sky[0]);gr.addColorStop(1,wx.sky[1]);c.fillStyle=gr;c.fillRect(0,0,w,Yw+2);
+  if(wx.sunD&&!d){const sx=w*.8,sy=h*.16,r=h*.045;c.fillStyle='rgba(255,238,170,.36)';[3.6,2.4,1.6].forEach(m=>{c.beginPath();c.arc(sx,sy,r*m,0,7);c.fill()});c.fillStyle='#fff3c4';c.beginPath();c.arc(sx,sy,r,0,7);c.fill()}
+  const hill=(b,a,fr,p,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(0,Yw+2);for(let x=0;x<=w+6;x+=6){const t=x/w;c.lineTo(x,h*(b-a*(Math.sin(t*fr+p)*.6+Math.sin(t*fr*2.3+p*1.7)*.4)))}c.lineTo(w,Yw+2);c.fill()};
+  const tree=(x,th,tw)=>{const base=h*(WL-.015);x*=w;th*=h;tw*=h;c.save();c.beginPath();c.ellipse(x,base-th/2,tw/2,th/2,0,0,7);c.fillStyle=wx.tree[0];c.fill();c.clip();
+    c.globalAlpha=.6;c.fillStyle=wx.tree[1];c.fillRect(x+tw*.05,base-th,tw,th);c.globalAlpha=1;
+    if(wx.snow){c.fillStyle='#f5f8f8';c.beginPath();c.moveTo(x-tw,base-th);for(let i=0;i<=6;i++)c.lineTo(x-tw/2+tw*i/6,base-th*.72+(i%2?th*.04:-th*.01));c.lineTo(x+tw,base-th);c.fill();
+      c.fillStyle='rgba(245,248,248,.9)';[[.5,-.12],[.32,.14]].forEach(([yy,dx])=>{c.beginPath();c.ellipse(x+tw*dx,base-th*yy,tw*.2,th*.018,0,0,7);c.fill()})}
+    c.restore()};
+  hill(.42,.06,5,1,wx.hill[0]);
+  [[.04,.36,.07],[.09,.27,.055],[.23,.22,.05],[.28,.32,.062],[.47,.2,.045],[.56,.26,.05],[.7,.3,.058],[.76,.22,.048],[.9,.34,.065],[.96,.26,.05]].forEach(t=>tree(...t));
+  hill(.53,.04,4,2.5,wx.hill[1]);hill(.6,.022,6,4,wx.hill[2]);
+  gr=c.createLinearGradient(0,Yw,0,h);gr.addColorStop(0,wx.lake[0]);gr.addColorStop(1,wx.lake[1]);c.fillStyle=gr;c.fillRect(0,Yw,w,h-Yw);
+  let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  c.strokeStyle=wx.storm?'rgba(255,255,255,.18)':'rgba(255,255,255,.38)';c.lineCap='round';
+  for(let i=0;i<46;i++){const t=rnd(),y=Yw+(h-Yw)*(.03+t*.95),x=rnd()*w,l=(10+rnd()*110)*(.3+t);c.lineWidth=.6+t*1.4;c.beginPath();c.moveTo(x,y);c.lineTo(x+l,y);c.stroke()}
+  if(wx.sunD&&!d){c.fillStyle='rgba(255,250,220,.7)';for(let i=0;i<26;i++){const x=w*(.6+rnd()*.35),y=Yw+(h-Yw)*rnd()*.6;c.fillRect(x,y,4+rnd()*10,1.2)}}
+  drawDock(c,g,wx,'color');
+  if(d){c.globalCompositeOperation='multiply';c.fillStyle='#4d5c59';c.fillRect(0,0,w,h);c.globalCompositeOperation='source-over';
+    if(wx.sunD){const sx=w*.8,sy=h*.16,r=h*.035;c.fillStyle='rgba(230,240,220,.15)';c.beginPath();c.arc(sx,sy,r*2.4,0,7);c.fill();c.fillStyle='#e8eedd';c.beginPath();c.arc(sx,sy,r,0,7);c.fill()}}
+  D=g;return g;
 }
+function drawMask(w,h,s){
+  const m=mx,g=dockGeo(w,h);mask.width=Math.round(w*s*.5);mask.height=Math.round(h*s*.5);m.setTransform(s*.5,0,0,s*.5,0,0);
+  m.fillStyle='rgb(0,0,0)';m.fillRect(0,0,w,g.Yw);m.fillStyle='rgb(255,0,0)';m.fillRect(0,g.Yw,w,h);
+  drawDock(m,g,WX.rain,'mask');
+}
+const solidAt=(x,wy)=>{if(wy>=1||wy<0)return false;const p=mx.getImageData(Math.min(mask.width-1,Math.max(0,Math.floor(x*mask.width))),Math.min(mask.height-1,Math.floor(wy*mask.height)),1,1).data;return p[1]>128};
 
-// Global click/tap listener
-['mousedown', 'touchstart'].forEach(evtType => {
-  document.addEventListener(evtType, e => {
-    const pos = e.touches ? e.touches[0] : e;
-    const isUI = e.target.closest('a, .btn-cta');
-    createRipple(pos.clientX, pos.clientY, isUI ? 1.2 : 0.7);
-  }, { passive: true });
-});
-
-document.addEventListener('mousemove', e => {
-  const now = performance.now();
-  const dt  = Math.max(now - lastMoveTime, 1);
-  const dx  = e.clientX - lastMX;
-  const dy  = e.clientY - lastMY;
-  const speed = Math.sqrt(dx*dx + dy*dy) / dt;
-
-  lastMX = e.clientX; lastMY = e.clientY; lastMoveTime = now; lastSpeed = speed;
-
-  if(speed >= MIN_SPEED && now - lastTrailAt >= TRAIL_INTERVAL){
-    lastTrailAt = now;
-    const len = Math.sqrt(dx*dx+dy*dy)||1;
-    const vx = (dx/len)*speed*SPEED_SCALE;
-    const vy = (dy/len)*speed*SPEED_SCALE;
-    if(trail.length >= MAX_TRAIL) trail.shift();
-    trail.push({ x:e.clientX/window.innerWidth, y:e.clientY/window.innerHeight, vx, vy, age:0 });
+/* ---------- WebGL ---------- */
+const cv=$('gl');let gl=null;try{gl=cv.getContext('webgl',{alpha:false,antialias:false})}catch(e){}
+let ctx2=null,prog=null,U={},tA=null,tB=null,tM=null,maxTex=4096;
+const VS='attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
+const FS=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v;
+uniform sampler2D u_a,u_b,u_m;uniform float u_mix;
+uniform float u_t,u_ct,u_cam,u_vh,u_bot,u_wl;uniform vec2 u_r;
+uniform vec3 u_hi,u_c0,u_c1,u_c2,u_c3,u_cl1,u_cl2,u_it,u_is;
+uniform float u_rain,u_snow,u_heat,u_cn,u_cs,u_deck,u_flash,u_bx,u_bs,u_iceA;
+uniform vec2 u_tp[24];uniform vec2 u_tv[24];uniform float u_ta[24];uniform int u_tn;
+uniform vec2 u_wp[20];uniform float u_wa[20];uniform float u_ws[20];uniform vec4 u_wq[20];uniform int u_wn;
+uniform vec4 u_ice[9];uniform int u_in;
+float hs(float n){return fract(sin(n)*43758.5453);}
+float rn(vec2 uv,float d,float sp){
+  vec2 r=vec2(uv.x*u_r.x/u_r.y+uv.y*.18,uv.y);
+  float c=floor(r.x*d);float h=hs(c*1.37+d);float fx=abs(fract(r.x*d)-.5);
+  float y=fract(h*7.+u_t*sp*(.7+h*.6)-r.y*.9);
+  return step(.6,h)*(1.-smoothstep(0.,.12,fx))*smoothstep(0.,.008,y)*(1.-smoothstep(.015,.07,y));
+}
+float sn(vec2 p,float th,float rad){vec2 id=floor(p),f=fract(p)-.5;float h=hs(id.x*13.1+id.y*71.7);vec2 o=vec2(hs(h*91.3),hs(h*37.9))-.5;return step(th,h)*(1.-smoothstep(rad*.4,rad,length(f-o*.8)));}
+vec3 water(float wy){
+  float z=wy-1.;vec3 w=mix(u_c0,u_c1,smoothstep(0.,.35,z));
+  w=mix(w,u_c2,smoothstep(.55,1.8,z));
+  return mix(w,u_c3,smoothstep(1.8,max(u_bot-1.4,2.6),z));
+}
+vec4 mk(float x,float wy){if(wy>=1.)return vec4(1.,0.,0.,0.);if(wy<0.)return vec4(0.);return texture2D(u_m,vec2(x,wy));}
+float cloud(vec2 p,float i,float a,out float sh){
+  float sc=(.04+.055*hs(i*5.9+.3))*u_cs;
+  float cx=fract(hs(i*3.1+1.)+u_ct*(.004+.008*hs(i*7.3)))*(a+.9)-.45;
+  float cy=.05+.24*hs(i*11.7+.5);vec2 c=vec2(cx,cy);
+  float d=length(p-c-vec2(-1.1,.12)*sc)-.62*sc;
+  d=min(d,length(p-c-vec2(-.4,-.22)*sc)-.85*sc);
+  d=min(d,length(p-c-vec2(.38,-.12)*sc)-.95*sc);
+  d=min(d,length(p-c-vec2(1.1,.14)*sc)-.62*sc);
+  d=max(d,p.y-(c.y+.36*sc));
+  sh=smoothstep(c.y+.4*sc,c.y-.9*sc,p.y);
+  return 1.-smoothstep(-.0015,.0015,d);
+}
+float iceR(vec2 p,float r,float k){float th=atan(p.y,p.x);return r*(1.+.16*sin(3.*th+k)+.08*sin(5.*th+k*2.));}
+void main(){
+  vec2 uv=v;float a=u_r.x/u_r.y;vec2 asp=vec2(a,1.);
+  float wy0=uv.y*u_vh+u_cam;vec4 m0=mk(uv.x,wy0);
+  vec2 dw=vec2(0.),dc=vec2(0.);
+  float lk=smoothstep(u_wl,u_wl+.04,wy0);
+  dw.x+=(sin(uv.x*3.8+u_t*.6)*.0012+sin(wy0*5.2+u_t*.45)*.0008)*lk;
+  dw.y+=(cos(uv.x*4.5+u_t*.55)*.0012+cos(wy0*2.8+u_t*.7)*.0008)*lk;
+  dw.x+=sin(wy0*170.+u_t*1.8)*.0018*lk*(1.-smoothstep(1.,1.15,wy0));
+  for(int i=0;i<24;i++){if(i>=u_tn)break;vec2 q=(uv-u_tp[i])*asp;float s=exp(-dot(q,q)*55.)*exp(-u_ta[i]);dw+=u_tv[i]*s*.055;}
+  for(int i=0;i<20;i++){if(i>=u_wn)break;vec2 q=(uv-u_wp[i])*asp;q.y*=u_wq[i].y;float r=length(q);float sp=u_wq[i].x;float ag=u_wa[i];
+    float e=(r-ag*sp)/(sp*.14);float wv=sin(r*8.96/sp-ag*10.)*exp(-e*e)*exp(-ag*.65)*u_ws[i];
+    float wm=u_wq[i].w>.5?smoothstep(.995,1.03,wy0):1.-smoothstep(1.,1.05,wy0);
+    if(r>.0001){vec2 dd=q/r*wv*.032*wm;dw+=dd;dc+=dd*u_wq[i].z;}}
+  float above0=1.-lk;
+  float hm=u_heat*above0*smoothstep(u_wl-.42,u_wl-.02,wy0);
+  vec2 dh=vec2(sin(wy0*95.+u_t*4.+sin(uv.x*28.+u_t)*2.)*.0018,sin(uv.x*60.+u_t*3.)*.0009)*hm;
+  /* the dock is solid: no ripple, shimmer or highlight on it, and water next to it never samples it */
+  float open=1.-m0.g;
+  vec2 d=(dw*m0.r+dh)*open;
+  vec2 q=uv+d;float wy=q.y*u_vh+u_cam;vec4 m1=mk(q.x,wy);
+  if(open>.5&&m1.g>.02){d*=.4;q=uv+d;wy=q.y*u_vh+u_cam;m1=mk(q.x,wy);
+    if(m1.g>.02){d=vec2(0.);q=uv;wy=wy0;m1=m0;}}
+  vec2 tc=vec2(clamp(q.x,.001,.999),clamp(wy,.0005,.9995));
+  vec3 sc=mix(texture2D(u_a,tc).rgb,texture2D(u_b,tc).rgb,u_mix);
+  vec3 wc=water(wy);
+  vec3 col=wy<1.?mix(sc,wc,smoothstep(.9,1.,wy)*(1.-m1.g)):wc;
+  float above=1.-smoothstep(u_wl-.004,u_wl,wy);
+  if(wy<u_wl){vec2 p=vec2(q.x*a,wy);
+    if(u_deck>.01){float xx=q.x*a;
+      float ed=.015+.17*u_deck+.022*sin(xx*6.+u_ct*.05)+.016*sin(xx*13.+1.3-u_ct*.08)+.028*abs(sin(xx*15.+u_ct*.06))+.016*abs(sin(xx*31.-u_ct*.09));
+      float al=(1.-smoothstep(ed-.0025,ed+.0025,wy))*smoothstep(0.,.3,u_deck);
+      col=mix(col,mix(u_cl2,mix(u_cl2,u_cl1,.6),smoothstep(ed,ed-.16,wy)),al);}
+    for(int i=0;i<16;i++){float fi=float(i);float vis=clamp(u_cn-fi,0.,1.);if(vis<=0.)break;float sh;float al=cloud(p,fi,a,sh)*vis;col=mix(col,mix(u_cl2,u_cl1,sh),al);}}
+  if(u_flash>0.){
+    float top=.12,bt=.47;
+    if(wy>top&&wy<bt){float x0=u_bx+.025*sin(wy*38.+u_bs)+.012*sin(wy*91.+u_bs*2.)+.006*sin(wy*190.+u_bs);
+      float dx=abs(q.x-x0)*a;float core=1.-smoothstep(.0008,.0024,dx);float glow=exp(-dx*90.)*.5;
+      col=mix(col,vec3(1.),clamp((core+glow)*u_flash*smoothstep(bt,bt-.05,wy),0.,1.));}
+    col+=vec3(.75,.8,.95)*u_flash*(.35*above+.12*(1.-above)*step(wy,1.3));
   }
-});
+  if(u_iceA>.01&&wy>u_wl&&wy<1.&&m1.g<.5){
+    for(int i=0;i<9;i++){if(i>=u_in)break;vec4 ic=u_ice[i];
+      float fw=clamp((ic.y*u_vh+u_cam-u_wl)/(1.-u_wl),0.,1.);float fl=7.-4.6*fw;
+      float cs=cos(ic.w),sn2=sin(ic.w);mat2 R=mat2(cs,-sn2,sn2,cs);
+      vec2 p=(uv-ic.xy)*asp;p.y*=fl;p=R*p;
+      vec2 ps=(uv-ic.xy-vec2(0.,ic.z*.2))*asp;ps.y*=fl;ps=R*ps;
+      float side=1.-smoothstep(-.0015,.0015,length(ps)-iceR(ps,ic.z,float(i)));
+      float r=iceR(p,ic.z,float(i));float top=1.-smoothstep(-.0015,.0015,length(p)-r);
+      col=mix(col,u_is,side*u_iceA);
+      col=mix(col,mix(u_it*.9,u_it,smoothstep(r,r*.2,length(p))),top*u_iceA);
+    }}
+  col=mix(col,u_hi,clamp(length(d)*12.,0.,.28)*lk*(1.-m1.g)*open);
+  float rr=rn(uv,70.,1.6)+.6*rn(uv,115.,1.1);
+  col=mix(col,u_hi,rr*.35*u_rain*step(wy,1.));
+  if(u_snow>.01&&wy<1.){
+    float s1=sn(vec2(q.x*a+sin(u_t*.5+wy*4.)*.015,wy-u_t*.045)*14.,.55,.12);
+    float s2=sn(vec2(q.x*a*1.+.3+sin(u_t*.7+wy*6.)*.01,wy-u_t*.08)*26.,.5,.16);
+    col=mix(col,vec3(1.),clamp(s1*.95+s2*.7,0.,1.)*u_snow);
+  }
+  float z=max(wy-u_wl,0.);float m=step(u_wl,wy)*(1.-m1.g);
+  float x=q.x*a+z*.4;
+  float rays=pow(max(0.,sin(x*6.+.8)*sin(x*2.7+u_t*.12+1.3)),4.);
+  col+=u_hi*rays*.13*m*exp(-z*1.1)*smoothstep(u_wl,u_wl+.06,wy)*step(.9,wy);
+  vec2 cp=vec2(q.x*a,wy)*6.;
+  float cz=sin(cp.x+sin(cp.y*1.3+u_t*.7))*sin(cp.y*1.1+sin(cp.x*.9-u_t*.6));
+  col+=u_hi*pow(1.-abs(cz),8.)*.09*m*exp(-z*1.8)*step(.95,wy);
+  float deep=1.-smoothstep(u_bot-.6,u_bot-.15,wy);
+  col+=u_hi*m*deep*(sn(vec2(q.x*a,wy*.9-u_t*.012)*16.,.72,.08)*.16+sn(vec2(q.x*a+3.,wy*1.15-u_t*.02)*9.,.72,.08)*.11)*smoothstep(1.,1.3,wy);
+  float sb=u_bot-.2+.022*sin(q.x*a*5.)+.012*sin(q.x*a*13.+1.7);
+  if(wy>sb){col=mix(u_c3*1.9,u_c3*.75,smoothstep(sb,sb+.035,wy));}
+  col=mix(col,col*1.04+vec3(.022,.02,.016),u_heat*step(wy,1.));
+  vec2 vg=uv*2.-1.;col*=1.-dot(vg,vg)*.08*(1.-u_heat*.7);
+  gl_FragColor=vec4(col,1.);
+}`;
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(o));return null}return o}
+const mkTex=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(([k,x])=>gl.texParameteri(gl.TEXTURE_2D,k,x));return t};
+const up=(unit,t,src)=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);if(src)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src)};
+if(gl){
+  const vs=sh(gl.VERTEX_SHADER,VS),fs=sh(gl.FRAGMENT_SHADER,FS);
+  if(vs&&fs){prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(prog));prog=null}}
+  if(prog){gl.useProgram(prog);maxTex=gl.getParameter(gl.MAX_TEXTURE_SIZE)||4096;
+    const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    const ap=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+    ['u_a','u_b','u_m','u_mix','u_t','u_ct','u_cam','u_vh','u_bot','u_wl','u_r','u_hi','u_c0','u_c1','u_c2','u_c3','u_cl1','u_cl2','u_it','u_is','u_rain','u_snow','u_heat','u_cn','u_cs','u_deck','u_flash','u_bx','u_bs','u_iceA','u_tp','u_tv','u_ta','u_tn','u_wp','u_wa','u_ws','u_wq','u_wn','u_ice','u_in'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+    tA=mkTex();tB=mkTex();tM=mkTex();gl.uniform1i(U.u_a,0);gl.uniform1i(U.u_b,1);gl.uniform1i(U.u_m,2);gl.uniform1f(U.u_wl,WL);
+  }else gl=null;
+}
+if(!gl)ctx2=cv.getContext('2d');
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 
+/* ---------- Weather state, with a fade between looks ---------- */
+const params=k=>{const w=WX[k],dk=isDark(),dim=x=>x.map(v=>v*.42);
+  return {rain:w.rain,snow:w.snow,heat:w.heat,cn:w.cn,cs:w.cs,deck:w.deck,ice:w.ice,storm:w.storm,
+    cl1:dk?dim(hex(w.cl[0])):hex(w.cl[0]),cl2:dk?dim(hex(w.cl[1])):hex(w.cl[1]),
+    c:(dk?DARK_UNDER:w.under).map(hex),hi:dk?[.45,.6,.57]:[.97,.97,.93],it:dk?[.55,.62,.66]:[.95,.98,1],is:dk?[.3,.38,.42]:[.66,.79,.84]}};
+const lerp=(a,b,t)=>Array.isArray(a)?a.map((x,i)=>lerp(x,b[i],t)):a+(b-a)*t;
+const mixP=(A,B,t)=>{const o={};for(const k in A)o[k]=lerp(A[k],B[k],t);return o};
+let wxCur='rain',wxNext=null,P=params('rain'),Pfrom=P,Pto=P,mixT0=0,mixV=0;
+
+/* ---------- Ripples: only on water. Flat (in perspective) on the surface, round under it ---------- */
+const MT=24,MW=20;let trail=[],waves=[];
+let lx=0,ly=0,lt=performance.now(),lastTrail=0,dropT=0,lapT=1,fishT=3;
+let H=innerHeight,VW=innerWidth,s=1;
+const cam=()=>scrollY/H;
+const persp=wy=>{const f=Math.min(1,Math.max(0,(wy-WL)/(1-WL)));return{fl:7-4.6*f,sp:.05+.17*f,f}};
+/* priority: 2 = your click (and where it reaches the surface), 1 = rings from dock pilings, 0 = rain, fish, lapping.
+   When the list is full, the oldest ripple of the lowest priority goes first; a click is never pushed out by rain or piling rings. */
+const ripple=(x,wy,str,sp,fl,life,click,prio=click?2:0)=>{
+  if(waves.length>=MW){let k=-1;waves.forEach((w,i)=>{if(k<0||w.prio<waves[k].prio||(w.prio===waves[k].prio&&w.age>waves[k].age))k=i});
+    if(waves[k].prio>prio)return;waves.splice(k,1)}
+  waves.push({x,y:wy,age:0,str,sp,fl,life,prio,ck:click?1:0,surf:prio===2&&wy<1,under:wy>=1?1:0,up:false,hit:new Set()})};
+addEventListener('pointerdown',e=>{
+  if(e.target.closest('a,button,input,summary,label'))return;
+  const x=e.clientX/innerWidth,wy=cam()+e.clientY/H;
+  if(wy<WL+.004||solidAt(x,wy))return;
+  if(wy<1){const p=persp(wy);ripple(x,wy,.8,p.sp,p.fl,2.4,true)}else ripple(x,wy,.85,.32,1,2.5,true);
+},{passive:true});
+addEventListener('pointermove',e=>{
+  const now=performance.now(),dt=Math.max(now-lt,1),dx=e.clientX-lx,dy=e.clientY-ly,sp=Math.hypot(dx,dy)/dt;
+  lx=e.clientX;ly=e.clientY;lt=now;
+  const x=e.clientX/innerWidth,wy=cam()+e.clientY/H;
+  if(wy<WL+.01||sp<.05||now-lastTrail<16||solidAt(x,wy))return;
+  lastTrail=now;const l=Math.hypot(dx,dy)||1,flat=wy<1?.25:1;
+  if(trail.length>=MT)trail.shift();trail.push({x,y:e.clientY/innerHeight,vx:dx/l*sp*.04,vy:dy/l*sp*.04*flat,age:0});
+},{passive:true});
+const waveAt=(nx,ny,c,vh,onlyClick)=>{let wx=0,wy=0;const ar=innerWidth/innerHeight;
+  waves.forEach(w=>{if(onlyClick&&!w.ck)return;const dx=(nx-w.x)*ar,dy=(ny-(w.y-c)/vh)*w.fl,dist=Math.hypot(dx,dy),e=(dist-w.age*w.sp)/(w.sp*.14);
+    const m=Math.sin(dist*8.96/w.sp-w.age*10)*Math.exp(-e*e)*Math.exp(-w.age*.65)*w.str;if(dist>1e-4){wx+=m*dx/dist*.032;wy+=m*dy/dist*.032}});return[wx,wy]};
+
+/* ---------- Ice chunks for snow: they drift and get pushed by waves ---------- */
+const ice=[];
+function seedIce(){ice.length=0;for(let i=0;i<9;i++){let x,y,n=0;do{x=Math.random();y=WL+.04+Math.random()*.32}while(solidAt(x,y)&&++n<30);
+  ice.push({x,y,vx:0,vy:0,a:Math.random()*6.28,va:(Math.random()-.5)*.15,r:.034+Math.random()*.034,ph:Math.random()*6.28})}}
+
+/* ---------- Device on the dock (from the render: cap, light band, five icons, body, base) ---------- */
+const dev=$('dev');
+dev.innerHTML=`<svg viewBox="0 -26 46 142"><defs>
+<linearGradient id="cyl" x1="0" x2="1"><stop offset="0" stop-color="#0c0c0c"/><stop offset=".55" stop-color="#1b1b1b"/><stop offset=".86" stop-color="#3a3a3a"/><stop offset="1" stop-color="#242424"/></linearGradient>
+<linearGradient id="capg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--lit)" stop-opacity=".55"/><stop offset="1" stop-color="var(--lit)" stop-opacity=".04"/></linearGradient>
+<filter id="dg" x="-1" y="-3" width="3" height="7"><feGaussianBlur stdDeviation="1.6"/></filter>
+<filter id="dglow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation=".9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<g id="ucan"><path d="M-3 1L-4.6-14Q-4.8-17.4-2.4-18.2H2.4Q4.8-17.4 4.6-14L3 1Z" fill="#161616"/><path d="M-1.4 1L-2.3-17.6M1.3 1L2-17.6" stroke="#2f2f2f" stroke-width=".5"/><path d="M3 1L4.6-14" stroke="#4a4a4a" stroke-width=".5"/><rect x="-4.5" y="-11.5" width="9" height="1.8" rx=".6" fill="#0a0a0a"/><ellipse cy="-18.2" rx="2.4" ry=".8" fill="#262626"/><path d="M0-18.4V-25" stroke="#3a3a3a" stroke-width="1.1"/></g></defs>
+<ellipse cx="23" cy="112" rx="27" ry="5" style="fill:var(--lit)" opacity=".3" filter="url(#dg)"/>
+<path d="M3 20V108A20 3.6 0 0 0 43 108V20Z" fill="url(#cyl)"/>
+<path d="M3 20V44A20 3.6 0 0 0 43 44V20Z" fill="url(#capg)"/>
+<path d="M3 24.6A20 3.6 0 0 0 43 24.6V28.4A20 3.6 0 0 1 3 28.4Z" style="fill:var(--lit)" filter="url(#dg)"/>
+<path d="M3 25.4A20 3.6 0 0 0 43 25.4V27.4A20 3.6 0 0 1 3 27.4Z" fill="#f2fff6" opacity=".9"/>
+${ORDER.map((k,i)=>`<svg x="${11.4+i*4.9}" y="32.6" width="4.4" height="4.4" viewBox="0 0 48 48" class="wi di" data-k="${k}" stroke-width="4">${ICON[k]}</svg>`).join('')}
+<path d="M3 44A20 3.6 0 0 0 43 44" stroke="#040404" stroke-width=".8" fill="none"/><path d="M3 44.9A20 3.6 0 0 0 43 44.9" stroke="#333" stroke-width=".4" fill="none"/>
+<path d="M3 90A20 3.6 0 0 0 43 90" stroke="#040404" stroke-width=".8" fill="none"/><path d="M3 90.9A20 3.6 0 0 0 43 90.9" stroke="#333" stroke-width=".4" fill="none"/>
+<path d="M8 94.2H38V101.6H8Z" fill="none" stroke="#2e2e2e" stroke-width=".5"/><rect x="19.5" y="96.8" width="7" height="1.6" fill="#080808"/>
+<ellipse cx="23" cy="20" rx="20" ry="3.6" fill="#2b2b2b"/><ellipse cx="23" cy="20.3" rx="17.6" ry="2.7" fill="#050505"/>
+<g transform="translate(16 21) rotate(-13) scale(1.25)"><use href="#ucan"/><path d="M0-24.6V-28.6C0-33.6 6.6-34.2 7.1-29.8" fill="none" stroke="#6a4528" stroke-width="2.5" stroke-linecap="round"/><path d="M-.5-25V-28.4C-.5-32.6 5.2-33.2 5.8-30.4" fill="none" stroke="#9a6a42" stroke-width=".45"/></g>
+<g transform="translate(28 21) rotate(11) scale(1.3)"><use href="#ucan"/><path d="M0-24.6V-28.6C0-33.6-6.6-34.2-7.1-29.8" fill="none" stroke="#0e0e0e" stroke-width="2.5" stroke-linecap="round"/><path d="M.5-25V-28.4C.5-32.4-5.4-33-5.9-30" fill="none" stroke="#555" stroke-width=".45"/></g>
+<g transform="translate(22 21.6) rotate(-2) scale(1.18)"><use href="#ucan"/><path d="M0-24.5V-33" stroke="#111" stroke-width="2.8" stroke-linecap="round"/><path d="M.6-25V-32.4" stroke="#5a5a5a" stroke-width=".4"/></g>
+<path d="M3 20A20 3.6 0 0 0 43 20" fill="none" stroke="#2b2b2b" stroke-width="1.5"/>
+</svg>`;
+const devIcons=[...dev.querySelectorAll('.di')];
+let devB={x:0,y:0,ox:0,oy:0,vx:0,vy:0};
+
+/* ---------- Layout ---------- */
+let bot=6;
+function layout(){
+  bot=root.scrollHeight/H;if(!D)return;
+  const t=D.tDev,o=-.04*D.Ks,z=D.zAt(t,o),[x,y]=D.at(t,o,D.Yd),u=1.5*D.Ks*D.f/z/88,ww=46*u,hh=142*u;
+  devB.x=x;devB.y=y;
+  Object.assign(dev.style,{width:ww+'px',height:hh+'px',left:(x-ww/2)+'px',top:(y-136*u)+'px'});
+}
 function resize(){
-  const W=window.innerWidth,H=window.innerHeight;
-  glCanvas.width=W; glCanvas.height=H; gl.viewport(0,0,W,H);
-  drawTextScene(W,H);
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D,sceneTex);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,textCanvas);
+  if(Math.abs(innerWidth-VW)>0||Math.abs(innerHeight-H)>140||!resize.done){H=innerHeight;VW=innerWidth;root.style.setProperty('--H',H+'px');resize.done=1}
+  s=Math.min(devicePixelRatio||1,1.5);if(innerWidth*innerHeight*s*s>2.6e6)s=Math.sqrt(2.6e6/(innerWidth*innerHeight));
+  const W=Math.round(innerWidth*s),Hc=Math.round(innerHeight*s);cv.width=W;cv.height=Hc;
+  const ss=Math.min(s,maxTex/H,maxTex/innerWidth);
+  if(wxNext)finishMix();
+  drawScene(canA,wxCur,innerWidth,H,ss);drawMask(innerWidth,H,ss);
+  P=params(wxCur);
+  if(gl){gl.viewport(0,0,W,Hc);up(0,tA,canA);up(1,tB,canA);up(2,tM,mask);mixV=0}
+  if(!ice.length)seedIce();
+  layout();paint(performance.now());
 }
-document.fonts.ready.then(()=>{ resize(); window.addEventListener('resize',resize); });
+function setUI(k){
+  root.dataset.wx=k;root.style.setProperty('--lit',WX[k].lit);
+  const b=$('wxb'),i=ORDER.indexOf(k),nx=ORDER[(i+1)%5];b.setAttribute('aria-label',`Weather: ${NAME[k]}. Change to ${NAME[nx]}`);
+  const old=b.querySelector('svg');if(old&&!RM){old.style.opacity=0;setTimeout(()=>{b.innerHTML=svgI(k)},200)}else b.innerHTML=svgI(k);
+  devIcons.forEach(e=>e.classList.toggle('on',e.dataset.k===k));
+  document.querySelectorAll('#icons button').forEach(e=>{const on=e.dataset.k===k;e.classList.toggle('on',on);e.setAttribute('aria-pressed',on)});
+}
+function finishMix(){if(!wxNext)return;[tA,tB]=[tB,tA];if(gl){up(0,tA);up(1,tB)}const t=canA;canA.width=canB.width;canA.height=canB.height;canA.getContext('2d').drawImage(canB,0,0);wxCur=wxNext;wxNext=null;P=Pto;mixV=0}
+function setWeather(k){
+  if(k===(wxNext||wxCur))return;
+  finishMix();
+  const ss=Math.min(s,maxTex/H,maxTex/innerWidth);
+  drawScene(canB,k,innerWidth,H,ss);if(gl)up(1,tB,canB);
+  Pfrom=P;Pto=params(k);wxNext=k;mixT0=performance.now();
+  if(RM||!gl){finishMix();P=Pto}
+  setUI(k);paint(performance.now());
+}
 
-const startTime = performance.now();
-const DT = 1/60;
-
-function render(){
-  const t=(performance.now()-startTime)*0.001;
-
-  trail.forEach(p=>p.age+=DT); trail=trail.filter(p=>p.age<3.0);
-  waves.forEach(w=>w.age+=DT); waves=waves.filter(w=>w.age<2.5);
-
-  const tPos=new Float32Array(MAX_TRAIL*2).fill(0);
-  const tVel=new Float32Array(MAX_TRAIL*2).fill(0);
-  const tAge=new Float32Array(MAX_TRAIL).fill(0);
-  trail.forEach((p,i)=>{ tPos[i*2]=p.x; tPos[i*2+1]=p.y; tVel[i*2]=p.vx; tVel[i*2+1]=p.vy; tAge[i]=p.age; });
-
-  const wPos=new Float32Array(MAX_WAVES*2).fill(0);
-  const wAge=new Float32Array(MAX_WAVES).fill(0);
-  const wStr=new Float32Array(MAX_WAVES).fill(0);
-  waves.forEach((w,i)=>{ wPos[i*2]=w.x; wPos[i*2+1]=w.y; wAge[i]=w.age; wStr[i]=w.str; });
-
-  gl.uniform1f(uTime,t);
-  gl.uniform2f(uRes,glCanvas.width,glCanvas.height);
-  gl.uniform1f(uScrollY, window.scrollY);
-  
-  gl.uniform2fv(uTPos,tPos); gl.uniform2fv(uTVel,tVel); gl.uniform1fv(uTAge,tAge); gl.uniform1i(uTCount,trail.length);
-  gl.uniform2fv(uWPos,wPos); gl.uniform1fv(uWAge,wAge); gl.uniform1fv(uWStr,wStr); gl.uniform1i(uWCount,waves.length);
-
+let ct=0,flash=0,flashT0=-1e9,nextFlash=performance.now()+1500,bx=.7,bs=0;const t0=performance.now();
+const tp=new Float32Array(MT*2),tv=new Float32Array(MT*2),ta=new Float32Array(MT),wp=new Float32Array(MW*2),wa=new Float32Array(MW),ws=new Float32Array(MW),wq=new Float32Array(MW*4),icA=new Float32Array(36);
+function paint(now){
+  const c=cam(),vh=innerHeight/H;
+  if(!gl){if(!ctx2)return;const p=params(wxCur).c,g=ctx2.createLinearGradient(0,0,0,cv.height),k=cv.height/innerHeight,toRGB=a=>`rgb(${a.map(v=>Math.round(v*255))})`;
+    [[1,p[0]],[1.5,p[1]],[2.8,p[2]],[bot,p[3]]].forEach(([y,col])=>g.addColorStop(Math.min(1,Math.max(0,(y-c)*H*k/cv.height)),toRGB(col)));
+    ctx2.fillStyle=g;ctx2.fillRect(0,0,cv.width,cv.height);ctx2.drawImage(canA,0,-c*H*k,cv.width,H*k);return}
+  tp.fill(0);tv.fill(0);ta.fill(0);wp.fill(0);wa.fill(0);ws.fill(0);wq.fill(1);icA.fill(0);
+  trail.forEach((p,i)=>{tp[i*2]=p.x;tp[i*2+1]=p.y;tv[i*2]=p.vx;tv[i*2+1]=p.vy;ta[i]=p.age});
+  waves.forEach((w,i)=>{wp[i*2]=w.x;wp[i*2+1]=(w.y-c)/vh;wa[i]=w.age;ws[i]=w.str;wq[i*4]=w.sp;wq[i*4+1]=w.fl;wq[i*4+2]=w.ck;wq[i*4+3]=w.under});
+  const tt=(now-t0)/1000;
+  ice.forEach((k,i)=>{const p=persp(k.y);icA[i*4]=k.x;icA[i*4+1]=(k.y-c)/vh+Math.sin(tt*1.3+k.ph)*.0015;icA[i*4+2]=k.r*(.3+.7*p.f);icA[i*4+3]=k.a});
+  gl.uniform1f(U.u_mix,mixV);gl.uniform1f(U.u_t,tt);gl.uniform1f(U.u_ct,ct);gl.uniform1f(U.u_cam,c);gl.uniform1f(U.u_vh,vh);gl.uniform1f(U.u_bot,bot);
+  gl.uniform2f(U.u_r,cv.width,cv.height);
+  gl.uniform3f(U.u_hi,...P.hi);['c0','c1','c2','c3'].forEach((k,i)=>gl.uniform3f(U['u_'+k],...P.c[i]));
+  gl.uniform3f(U.u_cl1,...P.cl1);gl.uniform3f(U.u_cl2,...P.cl2);gl.uniform3f(U.u_it,...P.it);gl.uniform3f(U.u_is,...P.is);
+  gl.uniform1f(U.u_rain,P.rain);gl.uniform1f(U.u_snow,P.snow);gl.uniform1f(U.u_heat,P.heat);gl.uniform1f(U.u_cn,P.cn);gl.uniform1f(U.u_cs,P.cs);gl.uniform1f(U.u_deck,P.deck);gl.uniform1f(U.u_iceA,P.ice);
+  gl.uniform1f(U.u_flash,flash);gl.uniform1f(U.u_bx,bx);gl.uniform1f(U.u_bs,bs);
+  gl.uniform2fv(U.u_tp,tp);gl.uniform2fv(U.u_tv,tv);gl.uniform1fv(U.u_ta,ta);gl.uniform1i(U.u_tn,trail.length);
+  gl.uniform2fv(U.u_wp,wp);gl.uniform1fv(U.u_wa,wa);gl.uniform1fv(U.u_ws,ws);gl.uniform4fv(U.u_wq,wq);gl.uniform1i(U.u_wn,waves.length);
+  gl.uniform4fv(U.u_ice,icA);gl.uniform1i(U.u_in,ice.length);
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-  requestAnimationFrame(render);
 }
-render();
 
-// ═══════════════════════════
-// BUOY PHYSICS
-// ═══════════════════════════
-class Buoy {
-  constructor(el){
-    this.el=el; this.ox=0; this.oy=0; this.vx=0; this.vy=0;
-    this.k=0.07; this.damp=0.75;
-    this.phase=Math.random()*Math.PI*2;
-    this.freqX=0.35+Math.random()*0.25; this.freqY=0.28+Math.random()*0.2;
-    this.ampX=0.3+Math.random()*0.4;    this.ampY=0.4+Math.random()*0.5;
-  }
-  waveAt(){
-    let wx=0,wy=0;
-    const rect=this.el.getBoundingClientRect();
-    const nx=(rect.left+rect.width/2)/window.innerWidth;
-    const ny=(rect.top+rect.height/2)/window.innerHeight; 
-    const ar=window.innerWidth/window.innerHeight;
-    
-    trail.forEach(p=>{
-      const ddx=(nx-p.x)*ar, ddy=ny-p.y;
-      const dist=Math.sqrt(ddx*ddx+ddy*ddy);
-      const s=Math.exp(-dist*dist*55)*Math.exp(-p.age*1.0);
-      wx+=p.vx*s; wy+=p.vy*s;
-    });
-    waves.forEach(w=>{
-      const ddx=(nx-w.x)*ar, ddy=ny-w.y;
-      const dist=Math.sqrt(ddx*ddx+ddy*ddy);
-      const front=w.age*0.32;
-      const envelope=Math.exp(-Math.pow((dist-front)/0.045,2));
-      const fade=Math.exp(-w.age*0.65);
-      const mag=Math.sin(dist*28-w.age*10)*envelope*fade*w.str;
-      if(dist>0.0001){ wx+=mag*(ddx/dist)*0.032; wy+=mag*(ddy/dist)*0.032; }
-    });
-    return {wx,wy};
-  }
-  update(t){
-    const {wx,wy}=this.waveAt();
-    const tx=Math.sin(t*this.freqX+this.phase)*this.ampX;
-    const ty=Math.sin(t*this.freqY+this.phase*1.3)*this.ampY;
-    const fx=(-this.ox+tx*0.35+wx*180)*this.k;
-    const fy=(-this.oy+ty*0.4 +wy*180)*this.k;
-    this.vx=(this.vx+fx)*this.damp; this.vy=(this.vy+fy)*this.damp;
-    this.ox+=this.vx; this.oy+=this.vy;
-    this.ox=Math.max(-5,Math.min(5,this.ox));
-    this.oy=Math.max(-5,Math.min(5,this.oy));
+/* ---------- Floating text under water (the buoy physics from the old site) ---------- */
+class Floater{
+  constructor(el){this.el=el;this.ox=this.oy=this.vx=this.vy=0;this.ph=Math.random()*6.28;this.fx=.3+Math.random()*.25;this.fy=.25+Math.random()*.2;this.ax=2.2+Math.random()*.8;this.ay=3+Math.random()}
+  update(t,c,vh){
+    const r=this.el.getBoundingClientRect();if(r.bottom<-80||r.top>innerHeight+80)return;
+    const ar=innerWidth/innerHeight,nx=(r.left+r.width/2)/innerWidth,ny=(r.top+r.height/2)/innerHeight;
+    let[wx,wy]=waveAt(nx,ny,c,vh,false);
+    trail.forEach(p=>{const dx=(nx-p.x)*ar,dy=ny-p.y,s=Math.exp(-(dx*dx+dy*dy)*55)*Math.exp(-p.age);wx+=p.vx*s;wy+=p.vy*s});
+    const tx=Math.sin(t*this.fx+this.ph)*this.ax,ty=Math.sin(t*this.fy+this.ph*1.3)*this.ay;
+    this.vx=(this.vx+(-this.ox+tx*.35+wx*180)*.06)*.8;this.vy=(this.vy+(-this.oy+ty*.4+wy*180)*.06)*.8;
+    this.ox=Math.max(-7,Math.min(7,this.ox+this.vx));this.oy=Math.max(-7,Math.min(7,this.oy+this.vy));
     this.el.style.transform=`translate(${this.ox.toFixed(2)}px,${this.oy.toFixed(2)}px)`;
   }
 }
-const buoys=[];
-document.querySelectorAll('.buoy').forEach(el=>buoys.push(new Buoy(el)));
-function animBuoys(){
-  const t=(performance.now()-startTime)*0.001;
-  buoys.forEach(b=>b.update(t));
-  requestAnimationFrame(animBuoys);
+const floaters=[...document.querySelectorAll('.buoy')].map(el=>new Floater(el));
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;
+  if(!document.hidden){
+    if(wxNext){const m=Math.min(1,(now-mixT0)/1600),e=m*m*(3-2*m);mixV=e;P=mixP(Pfrom,Pto,e);if(m>=1)finishMix()}
+    ct+=dt*(1+P.storm*2.5+P.rain*.8);
+    trail.forEach(p=>p.age+=dt);trail=trail.filter(p=>p.age<3);
+    waves.forEach(w=>w.age+=dt);waves=waves.filter(w=>w.age<w.life);
+    const c=cam(),vh=innerHeight/H,ar=innerWidth/innerHeight;
+    /* waves from below stop at the surface and start a flat surface ripple where they hit */
+    const born=[];waves.forEach(w=>{if(!w.under||w.up)return;const dist=(w.y-1)/vh;if(w.age*w.sp>=dist){w.up=true;
+      const k=w.str*Math.exp(-w.age*.65);if(k>.12){const p=persp(.975);born.push([w.x,.975,Math.min(1,k*1.25),p.sp,p.fl,2.4,true])}}});
+    born.forEach(b=>ripple(...b));
+    /* lightning */
+    if(P.storm>.5&&now>nextFlash){flashT0=now;nextFlash=now+2600+Math.random()*5000;bx=.56+Math.random()*.4;bs=Math.random()*100}
+    const fe=(now-flashT0)/1000;flash=fe<1.2?(Math.exp(-fe*14)+(fe>.16?.75*Math.exp(-(fe-.16)*11):0))*P.storm:0;
+    if(c<1.1){
+      dropT-=dt*P.rain*1.4;if(dropT<=0){dropT=.3+Math.random()*.45;const x=Math.random(),wy=WL+.01+Math.random()*(.98-WL);if(!solidAt(x,wy)){const p=persp(wy);ripple(x,wy,.3+P.rain*.2,p.sp*.4,p.fl,1.5,false)}}
+      fishT-=dt*(1-P.rain)*(1-P.ice);if(fishT<=0){fishT=3+Math.random()*4;const x=Math.random(),wy=WL+.03+Math.random()*(.95-WL);if(!solidAt(x,wy)){const p=persp(wy);ripple(x,wy,.35,p.sp*.5,p.fl,1.8,false)}}
+      /* click waves that reach a dock post send a small ring out from it */
+      if(D){const rings=[];let live1=waves.filter(w=>w.prio===1).length;
+        waves.forEach(w=>{if(!w.surf||w.age>1.6||w.hit.size>=4)return;D.posts.forEach(([px,py],i)=>{if(w.hit.has(i)||w.hit.size>=4||live1>=6)return;
+          const dx=(px-w.x)*ar,dy=((py-w.y)/vh)*w.fl;if(Math.hypot(dx,dy)<=w.age*w.sp){w.hit.add(i);live1++;const p=persp(py);
+            rings.push([px,py,.8*w.str*Math.exp(-w.age*.65),p.sp*.5,p.fl,1.6,true,1])}})});
+        rings.forEach(r=>ripple(...r))}
+      lapT-=dt;if(lapT<=0&&D&&D.posts.length){lapT=1.6+Math.random()*2;const[px,py]=D.posts[Math.floor(Math.random()*D.posts.length)],p=persp(py);ripple(px,py,.2,p.sp*.35,p.fl,1.4,false)}
+      /* ice */
+      ice.forEach(k=>{const sy=(k.y-c)/vh,[wx,wy]=waveAt(k.x,sy,c,vh,false),p=persp(k.y);
+        k.vx+=(.006-k.vx)*dt*.3+wx*dt*9;k.vy+=wy*dt*9/p.fl;k.vx-=k.vx*dt*.6;k.vy-=k.vy*dt*1.2;k.a+=(k.va+wx*3)*dt;
+        const ox=k.x,oy=k.y;k.x+=k.vx*dt;k.y+=k.vy*dt;
+        if(k.x>1.12)k.x=-.12;if(k.x<-.12)k.x=1.12;
+        if(k.y<WL+.02){k.y=WL+.02;k.vy=Math.abs(k.vy)}if(k.y>.98){k.y=.98;k.vy=-Math.abs(k.vy)}
+        if(solidAt(k.x,k.y)){k.x=ox;k.y=oy;k.vx*=-.5;k.vy*=-.5}});
+
+    }
+    paint(now);const t=(now-t0)/1000;floaters.forEach(b=>b.update(t,c,vh));
+  }
+  requestAnimationFrame(frame);
 }
-animBuoys();
+
+/* ---------- Controls ---------- */
+$('icons').innerHTML=ORDER.map(k=>`<button type="button" data-k="${k}" aria-pressed="false">${svgI(k)}${NAME[k]}</button>`).join('');
+$('icons').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setWeather(b.dataset.k)});
+$('wxb').addEventListener('click',()=>{const r=$('wxr');r.classList.remove('spin');void r.getBoundingClientRect();r.classList.add('spin');setWeather(ORDER[(ORDER.indexOf(wxNext||wxCur)+1)%5])});
+$('wxr').addEventListener('animationend',e=>e.currentTarget.classList.remove('spin'));
+
+addEventListener('resize',resize);
+const bodyRO=new ResizeObserver(()=>layout());bodyRO.observe(document.body);
+const themeMO=new MutationObserver(()=>resize());themeMO.observe(root,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',resize);
+document.fonts?.ready.then(resize);
+setUI(wxCur);resize();
+if(RM)addEventListener('scroll',()=>paint(t0),{passive:true});else requestAnimationFrame(frame);
+
+/* ---------- Live forecast on remind-r.ca sets the starting weather ---------- */
+const say={sun:'Sunny. Leave the umbrella.',cloud:'Cloudy, but dry.',rain:'Rain. Take the umbrella.',storm:'Thunder. Take the umbrella.',snow:'Snow. Dress warm.'};
+const kind=c=>c>=95?'storm':((c>=71&&c<=77)||c===85||c===86)?'snow':((c>=51&&c<=67)||(c>=80&&c<=82))?'rain':c>=2?'cloud':'sun';
+const rank={sun:0,cloud:1,rain:2,snow:3,storm:4};
+const ac=new AbortController();setTimeout(()=>ac.abort(),5000);
+fetch('https://api.open-meteo.com/v1/forecast?latitude=48.43&longitude=-123.37&hourly=weather_code&forecast_hours=8&timezone=America%2FVancouver',{signal:ac.signal})
+  .then(r=>{if(!r.ok)throw 0;return r.json()})
+  .then(j=>{const codes=j.hourly.weather_code;if(!codes||!codes.length)throw 0;
+    const k=codes.map(kind).reduce((a,b)=>rank[b]>rank[a]?b:a,'sun');
+    setWeather(k);const l=$('live');l.textContent='Victoria, next 8 hours: '+say[k];l.hidden=false})
+  .catch(()=>{});
+
+/* ---------- Dev log ---------- */
+$('more').addEventListener('click',e=>{const all=$('logl').classList.toggle('all');e.currentTarget.textContent=all?'Show fewer entries':'Show older entries';e.currentTarget.setAttribute('aria-expanded',all)});
+
+/* ---------- Subscribe (Formspree, same form as the old site) ---------- */
+$('subf').addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.currentTarget,m=$('subm'),em=$('email');
+  if(!em.checkValidity()){m.textContent='Please enter a valid email address.';em.focus();return}
+  m.textContent='Sending…';
+  try{const r=await fetch('https://formspree.io/f/mykngygo',{method:'POST',headers:{Accept:'application/json'},body:new FormData(f)});
+    if(!r.ok)throw 0;m.textContent='Thanks. You are on the list.';f.reset()}
+  catch(_){m.textContent=/remind-r\.ca$/.test(location.hostname)?'That did not send. Please email GB@remind-r.ca.':'This preview cannot send forms. On remind-r.ca, this goes to the list.'}
+});
+}
 </script>
 </body>
 </html>
