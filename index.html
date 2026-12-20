@@ -29,12 +29,10 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{o
 .wxb{position:fixed;z-index:5;top:68px;left:clamp(20px,4vw,56px);width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(16,26,24,.34);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;cursor:pointer;color:#fff;padding:0;transition:transform .2s,background .3s}
 .wxb:hover{transform:scale(1.06);background:rgba(16,26,24,.5)}
 .wxb svg{width:24px;height:24px;stroke-width:2.8;filter:drop-shadow(0 0 3px var(--lit)) drop-shadow(0 0 9px var(--lit));transition:opacity .25s}
-.wxr{position:fixed;z-index:5;top:59px;left:calc(clamp(20px,4vw,56px) - 9px);width:64px;height:64px;pointer-events:none;overflow:visible;transition:transform .35s ease}
+.wxr{position:fixed;z-index:5;top:59px;left:calc(clamp(20px,4vw,56px) - 9px);width:64px;height:64px;pointer-events:none;overflow:visible;--a:0deg;--h:0deg;rotate:calc(var(--a) + var(--h));transition:rotate .85s cubic-bezier(.25,.8,.3,1)}
 .wxr path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .wxr .u path{stroke:rgba(16,26,24,.4);stroke-width:4.4}.wxr .o path{stroke:#fff;stroke-width:2}
-.wxb:hover+.wxr{transform:rotate(24deg)}
-.wxr.spin{animation:wxspin .85s cubic-bezier(.25,.8,.3,1)}
-@keyframes wxspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.wxb:hover+.wxr{--h:24deg}
 </style>
 <button class="wxb" id="wxb" type="button" aria-label="Change the weather"></button>
 <svg class="wxr" id="wxr" viewBox="0 0 74 74" aria-hidden="true"><g class="u"><path d="M8.4 20.5A33 33 0 0 1 62.3 15.8M61.5 8.6L62.3 15.8L55.4 13.8M65.6 53.5A33 33 0 0 1 11.7 58.2M12.5 65.4L11.7 58.2L18.6 60.2"/></g><g class="o"><path d="M8.4 20.5A33 33 0 0 1 62.3 15.8M61.5 8.6L62.3 15.8L55.4 13.8M65.6 53.5A33 33 0 0 1 11.7 58.2M12.5 65.4L11.7 58.2L18.6 60.2"/></g></svg>
@@ -122,28 +120,6 @@ details p{margin:0 0 20px;color:var(--mute);font-size:16px}
   </ol>
 </section>
 
-<section class="sec" id="log">
-  <h2 class="buoy">Dev log</h2>
-  <p class="buoy">A year and a half of building, breaking and starting over.</p>
-  <ul class="log" id="logl">
-    <li class="buoy"><time>Dec 2026</time><div><b>ALPHA is on the printer</b><span>Second prototype of Design 2. This one is mostly for photos and video, so this site can finally show something other than empty boxes. Black body, light band up top, five icons under it. I also lost my local firmware folder this month and had to piece v1.2.0 back together from old notes. Rewriting it from the ground up anyway.</span></div></li>
-    <li class="buoy"><time>Nov 2026</time><div><b>Back to the umbrella stand</b><span>Funny thing. The very first idea was an umbrella stand with a light on it. Over a year later I'm back there. Design 2 is a 206 mm cylinder in Onshape with the weather icons wrapped around the outside, each one with its own LED.</span></div></li>
-    <li class="buoy"><time>Nov 2026</time><div><b>Six icons, then five</b><span>Started with Sunny, Cloudy, Rainy, Thunder, Snow and Pollen. Pollen got cut when I found out the weather data I use only has pollen for Europe. So five icons, 10° apart.</span></div></li>
-    <li class="buoy"><time>Nov 2026</time><div><b>Someone already did this</b><span>Did a proper prior art dig. A company sold an umbrella with a glowing handle back in 2006, and there was a light-up umbrella stand in 2015. Patenting it probably isn't worth it, so the goal is to make the nicest one, not the first one. Also found out the free weather API isn't licensed for commercial products. That's on the list before anything ships.</span></div></li>
-    <li class="buoy"><time>Oct 2026</time><div><b>Board number three</b><span>New 12 V main board. Two layers this time and a different buck converter (LMR51420). Reverse polarity protection went straight to the top of the list, because I've already killed a board that way.</span></div></li>
-    <li class="buoy"><time>Sep 2026</time><div><b>Works on USB, not on 12 V</b><span>On USB everything comes up fine. Plug in the 12 V barrel jack and the setup hotspot just doesn't show up. Spent a lot of time with the serial monitor on this one.</span></div></li>
-    <li class="buoy old"><time>May 2026</time><div><b>Boards came in</b><span>First 4-layer boards and a stencil from JLCPCB, reflowed on a cheap hot plate. One board wouldn't show up over USB, and it took me a while to figure out my multimeter was reading 10x high.</span></div></li>
-    <li class="buoy old"><time>Apr 2026</time><div><b>Design 1 gets a body</b><span>3D printed ring base with a diffuser on top and some weight in the bottom so it doesn't tip. The diffuser is a 283 mm ring with a C-shaped profile, which is right at the edge of most printer beds. My own printer was dead at the time, which didn't help.</span></div></li>
-    <li class="buoy old"><time>Mar–May 2026</time><div><b>v1.2.0</b><span>Rewrote the firmware from scratch for an addressable strip. Bugs on the way: a watchdog crash from turning off interrupts during LED updates, colours coming out wrong because the strip was RGB and not BRG, flicker fixed with a 330 Ω resistor on the data line, and the forecast hour being off because of time zones. The setup page got a lot better too. Wi-Fi bars, "looks like you're in Victoria", colour presets and a live preview on the real LEDs.</span></div></li>
-    <li class="buoy old"><time>Mar 2026</time><div><b>Killed a board</b><span>Hooked up the LED strip with 12 V and ground swapped. The 12 V went down the data line into the ESP32 and that was the end of that board. Lesson learned.</span></div></li>
-    <li class="buoy old"><time>Mar 2026</time><div><b>My own PCB</b><span>Laid out a custom board in KiCad. ESP32-C3, a buck from 12 V down to 3.3 V, and USB-C for programming. Went 4-layer mostly so the USB lines would have the right impedance.</span></div></li>
-    <li class="buoy old"><time>Mar 2026</time><div><b>First firmware</b><span>Two plain 12 V strips, blue for rain and yellow for UV, switched with MOSFETs. It worked, but two colours can only say so much, so I moved to an addressable strip. Also found the time zone offset saving as 10 seconds instead of minus 7 hours.</span></div></li>
-    <li class="buoy old"><time>Mar 2026</time><div><b>remind-r.ca goes live</b><span>Put the first version of this site up on GitHub Pages, with a water effect you could push around with your mouse. Some of that water is still here.</span></div></li>
-    <li class="buoy old"><time>Early 2026</time><div><b>First board</b><span>The first custom board didn't work. I kind of expected that. It had a power mux, a 5 V regulator and a 3.3 V regulator, which is a lot more than it needed.</span></div></li>
-    <li class="buoy old"><time>2025</time><div><b>The idea</b><span>An umbrella stand with a light that turns on when rain is coming, so you never walk out without one. Everything after this is me overcomplicating it and then un-overcomplicating it.</span></div></li>
-  </ul>
-  <button class="more" id="more" type="button" aria-expanded="false">Show older entries</button>
-</section>
 
 <section class="sec" id="faq">
   <h2 class="buoy">Questions</h2>
@@ -166,6 +142,8 @@ details p{margin:0 0 20px;color:var(--mute);font-size:16px}
 .foot button{border:0;background:none;font-size:24px;color:var(--ink);cursor:pointer;width:44px;height:44px}
 .msg{min-height:1.6em;margin:12px 0 0;font-size:15px;color:var(--mute)}
 .fine{margin:56px 0 0;font-size:14px;color:var(--mute)}
+.foot .sec{margin-left:0;padding:16vh 0 0;max-width:none}
+.foot .more{width:auto;height:auto;font-size:15px}
 </style>
 <footer class="foot" id="notify">
   <h2 class="buoy">Get notified</h2>
@@ -175,6 +153,28 @@ details p{margin:0 0 20px;color:var(--mute);font-size:16px}
     <label><input id="email" name="email" type="email" placeholder="Your email" autocomplete="email" required aria-label="Email address"><button type="submit" aria-label="Subscribe">→</button></label>
     <p class="msg" id="subm" role="status"></p>
   </form>
+  <section class="sec" id="log">
+    <h2 class="buoy">Dev log</h2>
+    <p class="buoy">A year and a half of building, breaking and starting over.</p>
+    <ul class="log" id="logl">
+      <li class="buoy"><time>Dec 2026</time><div><b>ALPHA is on the printer</b><span>Second prototype of Design 2. This one is mostly for photos and video, so this site can finally show something other than empty boxes. Black body, light band up top, five icons under it. I also lost my local firmware folder this month and had to piece v1.2.0 back together from old notes. Rewriting it from the ground up anyway.</span></div></li>
+      <li class="buoy"><time>Nov 2026</time><div><b>Back to the umbrella stand</b><span>Funny thing. The very first idea was an umbrella stand with a light on it. Over a year later I'm back there. Design 2 is a 206 mm cylinder in Onshape with the weather icons wrapped around the outside, each one with its own LED.</span></div></li>
+      <li class="buoy"><time>Nov 2026</time><div><b>Six icons, then five</b><span>Started with Sunny, Cloudy, Rainy, Thunder, Snow and Pollen. Pollen got cut when I found out the weather data I use only has pollen for Europe. So five icons, 10° apart.</span></div></li>
+      <li class="buoy"><time>Nov 2026</time><div><b>Someone already did this</b><span>Did a proper prior art dig. A company sold an umbrella with a glowing handle back in 2006, and there was a light-up umbrella stand in 2015. Patenting it probably isn't worth it, so the goal is to make the nicest one, not the first one. Also found out the free weather API isn't licensed for commercial products. That's on the list before anything ships.</span></div></li>
+      <li class="buoy"><time>Oct 2026</time><div><b>Board number three</b><span>New 12 V main board. Two layers this time and a different buck converter (LMR51420). Reverse polarity protection went straight to the top of the list, because I've already killed a board that way.</span></div></li>
+      <li class="buoy"><time>Sep 2026</time><div><b>Works on USB, not on 12 V</b><span>On USB everything comes up fine. Plug in the 12 V barrel jack and the setup hotspot just doesn't show up. Spent a lot of time with the serial monitor on this one.</span></div></li>
+      <li class="buoy old"><time>May 2026</time><div><b>Boards came in</b><span>First 4-layer boards and a stencil from JLCPCB, reflowed on a cheap hot plate. One board wouldn't show up over USB, and it took me a while to figure out my multimeter was reading 10x high.</span></div></li>
+      <li class="buoy old"><time>Apr 2026</time><div><b>Design 1 gets a body</b><span>3D printed ring base with a diffuser on top and some weight in the bottom so it doesn't tip. The diffuser is a 283 mm ring with a C-shaped profile, which is right at the edge of most printer beds. My own printer was dead at the time, which didn't help.</span></div></li>
+      <li class="buoy old"><time>Mar–May 2026</time><div><b>v1.2.0</b><span>Rewrote the firmware from scratch for an addressable strip. Bugs on the way: a watchdog crash from turning off interrupts during LED updates, colours coming out wrong because the strip was RGB and not BRG, flicker fixed with a 330 Ω resistor on the data line, and the forecast hour being off because of time zones. The setup page got a lot better too. Wi-Fi bars, "looks like you're in Victoria", colour presets and a live preview on the real LEDs.</span></div></li>
+      <li class="buoy old"><time>Mar 2026</time><div><b>Killed a board</b><span>Hooked up the LED strip with 12 V and ground swapped. The 12 V went down the data line into the ESP32 and that was the end of that board. Lesson learned.</span></div></li>
+      <li class="buoy old"><time>Mar 2026</time><div><b>My own PCB</b><span>Laid out a custom board in KiCad. ESP32-C3, a buck from 12 V down to 3.3 V, and USB-C for programming. Went 4-layer mostly so the USB lines would have the right impedance.</span></div></li>
+      <li class="buoy old"><time>Mar 2026</time><div><b>First firmware</b><span>Two plain 12 V strips, blue for rain and yellow for UV, switched with MOSFETs. It worked, but two colours can only say so much, so I moved to an addressable strip. Also found the time zone offset saving as 10 seconds instead of minus 7 hours.</span></div></li>
+      <li class="buoy old"><time>Mar 2026</time><div><b>remind-r.ca goes live</b><span>Put the first version of this site up on GitHub Pages, with a water effect you could push around with your mouse. Some of that water is still here.</span></div></li>
+      <li class="buoy old"><time>Early 2026</time><div><b>First board</b><span>The first custom board didn't work. I kind of expected that. It had a power mux, a 5 V regulator and a 3.3 V regulator, which is a lot more than it needed.</span></div></li>
+      <li class="buoy old"><time>2025</time><div><b>The idea</b><span>An umbrella stand with a light that turns on when rain is coming, so you never walk out without one. Everything after this is me overcomplicating it and then un-overcomplicating it.</span></div></li>
+    </ul>
+    <button class="more" id="more" type="button" aria-expanded="false">Show older entries</button>
+  </section>
   <p class="fine">© 2026 Remind-r · Victoria, BC · GB@remind-r.ca</p>
 </footer>
 </div>
@@ -644,8 +644,8 @@ function frame(now){
 /* ---------- Controls ---------- */
 $('icons').innerHTML=ORDER.map(k=>`<button type="button" data-k="${k}" aria-pressed="false">${svgI(k)}${NAME[k]}</button>`).join('');
 $('icons').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setWeather(b.dataset.k)});
-$('wxb').addEventListener('click',()=>{const r=$('wxr');r.classList.remove('spin');void r.getBoundingClientRect();r.classList.add('spin');setWeather(ORDER[(ORDER.indexOf(wxNext||wxCur)+1)%5])});
-$('wxr').addEventListener('animationend',e=>e.currentTarget.classList.remove('spin'));
+let spinA=0;
+$('wxb').addEventListener('click',()=>{spinA+=360;$('wxr').style.setProperty('--a',spinA+'deg');setWeather(ORDER[(ORDER.indexOf(wxNext||wxCur)+1)%5])});
 
 addEventListener('resize',resize);
 const bodyRO=new ResizeObserver(()=>layout());bodyRO.observe(document.body);
